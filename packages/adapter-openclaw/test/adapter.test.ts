@@ -458,6 +458,7 @@ describe('openClawAdapter: configured workspace', () => {
       writeFileSync(join(ws, 'SOUL.md'), 'Configured soul.\n');
       mkdirSync(join(ws, 'skills', 'real'), { recursive: true });
       writeFileSync(join(ws, 'skills', 'real', 'SKILL.md'), '---\nname: real\n---\nReal.\n');
+      writeFileSync(join(ws, 'skills', 'real', 'run.sh'), 'echo hi\n');
       // A stale symlink under the default workspace the config no longer points at.
       mkdirSync(join(root, 'workspace', 'skills'), { recursive: true });
       symlinkSync(tmpdir(), join(root, 'workspace', 'skills', 'linked'));
@@ -465,6 +466,7 @@ describe('openClawAdapter: configured workspace', () => {
       const captured = await openClawAdapter.export({ root });
       expect(captured.persona()).toBe('Configured soul.');
       expect(captured.skillNames()).toEqual(['real']);
+      expect(captured.getText('skills/real/run.sh')).toBe('echo hi\n');
     } finally {
       rmSync(root, { recursive: true, force: true });
       rmSync(ws, { recursive: true, force: true });

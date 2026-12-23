@@ -125,7 +125,8 @@ default).
   lossiness, credential-dependent notes) and confirm installs only what was reviewed (refuses with
   "review again" if the brain or target files changed). Capture scrubs episodic/personal memory by
   default and REFUSES (error naming the path) symlinked entries inside skill dirs for all three targets,
-  CLI included; dot-named entries are skipped. Byte-identical install trees are pinned by
+  CLI included; dot-named entries are skipped. A captured skill keeps its whole folder (scripts,
+  references, binaries). Byte-identical install trees are pinned by
   `apps/studio/fixtures/install/*.json` (regenerate: `pnpm --filter @uniqent/studio fixtures:install`).
   Security: strict CSP (no eval; zod runs jitless), minimal capabilities, no Node server, no localhost
   port. Gotchas: Finder-launched apps do not inherit shell env vars, so `$HERMES_HOME` /
@@ -153,8 +154,9 @@ default).
   skills→`skills/`, MCP→merged into `config.yaml` `mcp_servers` (only `${ENV}` refs), secrets
   merged into `.env` (0600, never rewritten); tasks → lossiness with a `hermes cron create … --paused` hint. Plain `hermes` loads
   `<root>/profiles/<name>` when `<root>/active_profile` names one: the CLI's default root follows it
-  (`activeHermesHome` in `packages/builder/src/detect.ts`); an explicit `--root` and Studio install where
-  told and report the mismatch in lossiness. `uniqent install --target hermes` works. **Cross-framework proven:** the
+  (`activeHermesHome` in `packages/builder/src/detect.ts`), as does Studio (`active_hermes_home` in
+  `fs_io.rs`, same rules); an explicit root installs where told and reports the mismatch in lossiness.
+  Lossiness also names an installed skill, at any depth, that clashes with a bundle skill's name. `uniqent install --target hermes` works. **Cross-framework proven:** the
   same `.uniqent` installs into both Claude Code and Hermes (a test asserts both, with Claude Code
   _transforming_ memory and Hermes _truncating_ it).
 - **OpenClaw** — `@uniqent/adapter-openclaw` (`--root` = state dir, default `~/.openclaw`):

@@ -4,6 +4,8 @@ import { Brain } from '@uniqent/builder/brain';
 import {
   joinPath,
   readText,
+  skillFolderFind,
+  skillSupportFiles,
   type InputRequest,
   type ReadFiles,
   type TargetContext,
@@ -15,13 +17,24 @@ import { AGENTS_MD, CLAUDE_MD, MCP_JSON, SKILLS_DIR } from './translate.js';
 const SKILL_FILE = 'SKILL.md';
 const SKILL_RE = /^\.claude\/skills\/([^/]+)\/SKILL\.md$/;
 
-/** Files a capture reads: the three project files it maps, plus every SKILL.md under .claude/skills. */
-export function captureInputs(_read: ReadFiles, ctx: TargetContext): InputRequest {
+/** Files a capture reads: the three project files it maps, every SKILL.md under .claude/skills, then those skills' folders. */
+export function captureInputs(read: ReadFiles, ctx: TargetContext): InputRequest {
   return {
     files: [AGENTS_MD, CLAUDE_MD, MCP_JSON].map((path) => ({ root: ctx.root, path })),
-    finds: [{ root: ctx.root, dir: SKILLS_DIR, fileName: SKILL_FILE, skipDirs: [] }],
+    finds: [
+      {
+        root: ctx.root,
+        dir: SKILLS_DIR,
+        fileName: SKILL_FILE,
+        skipDirs: [],
+        symlinks: 'refuse',
+      },
+      ...skillNames(read, ctx.root).map((name) => skillFolderFind(skillFolder(ctx.root, name), [])),
+    ],
   };
 }
+
+const skillFolder = (root: string, name: string) => ({ root, path: `${SKILLS_DIR}/${name}` });
 
 /** Names of the skills Claude Code loads (`.claude/skills/<name>/SKILL.md`, depth 1), sorted. */
 function skillNames(read: ReadFiles, root: string): string[] {
@@ -122,7 +135,11 @@ export function capture(read: ReadFiles, ctx: TargetContext): Bundle {
 
   // skillNames() only lists skills whose SKILL.md was read.
   for (const name of skillNames(read, root))
-    brain.addSkill(name, readText(read, root, `${SKILLS_DIR}/${name}/${SKILL_FILE}`)!);
+    brain.addSkill(
+      name,
+      readText(read, root, `${SKILLS_DIR}/${name}/${SKILL_FILE}`)!,
+      skillSupportFiles(read, skillFolder(root, name)),
+    );
 
   const mcpPath = joinPath(root, MCP_JSON);
   const mcpText = readText(read, root, MCP_JSON);

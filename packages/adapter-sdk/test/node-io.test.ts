@@ -55,7 +55,15 @@ describe('readFromDisk', () => {
     await symlink(join(root, 'skills'), join(root, 'elsewhere'));
     const read = await readFromDisk({
       files: [],
-      finds: [{ root, dir: 'skills', fileName: 'SKILL.md', skipDirs: ['node_modules'] }],
+      finds: [
+        {
+          root,
+          dir: 'skills',
+          fileName: 'SKILL.md',
+          skipDirs: ['node_modules'],
+          symlinks: 'refuse',
+        },
+      ],
     });
     expect([...read.keys()].sort()).toEqual([
       join(root, 'skills/a/SKILL.md'),
@@ -68,7 +76,7 @@ describe('readFromDisk', () => {
     try {
       await writeFile(join(outside, 'SKILL.md'), 'outside');
       await mkdir(join(root, 'skills/a'), { recursive: true });
-      const find = { root, dir: 'skills', fileName: 'SKILL.md', skipDirs: [] };
+      const find = { root, dir: 'skills', fileName: 'SKILL.md', skipDirs: [], symlinks: 'refuse' };
       await symlink(outside, join(root, 'skills/linked'));
       await expect(readFromDisk({ files: [], finds: [find] })).rejects.toMatchObject({
         name: 'SymlinkRefusedError',
@@ -87,7 +95,7 @@ describe('readFromDisk', () => {
   it('finds nothing when the start dir is absent', async () => {
     const read = await readFromDisk({
       files: [],
-      finds: [{ root, dir: 'skills', fileName: 'SKILL.md', skipDirs: [] }],
+      finds: [{ root, dir: 'skills', fileName: 'SKILL.md', skipDirs: [], symlinks: 'refuse' }],
     });
     expect(read.size).toBe(0);
   });

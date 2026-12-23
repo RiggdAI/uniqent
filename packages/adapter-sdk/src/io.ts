@@ -8,12 +8,17 @@ export interface FileRef {
   path: string;
 }
 
-/** Every file named `fileName` under `root/dir` at any depth; dot dirs and `skipDirs` are skipped, symlinks never followed. */
+/**
+ * Every file named `fileName` (null = every file) under `root/dir` at any depth. Dot entries and
+ * `skipDirs` are skipped. Symlinks are never followed: `refuse` fails naming the link (capture must
+ * not lose content silently); `skip` passes over it (a probe that only looks for name clashes).
+ */
 export interface FindRef {
   root: string;
   dir: string;
-  fileName: string;
+  fileName: string | null;
   skipDirs: string[];
+  symlinks: 'refuse' | 'skip';
 }
 
 export interface InputRequest {
@@ -95,7 +100,7 @@ export class SymlinkRefusedError extends Error {
 const MAX_ROUNDS = 4;
 const fileKey = (f: FileRef) => joinPath(f.root, f.path);
 const findKey = (f: FindRef) =>
-  `find:${joinPath(f.root, f.dir)}:${f.fileName}:${f.skipDirs.join(',')}`;
+  `find:${joinPath(f.root, f.dir)}:${f.fileName ?? '*'}:${f.skipDirs.join(',')}:${f.symlinks}`;
 
 /**
  * Read what `next` asks for until it asks for nothing new (each file/find is read once), so an

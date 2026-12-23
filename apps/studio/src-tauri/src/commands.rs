@@ -335,7 +335,8 @@ fn home_present(id: &str, root: &std::path::Path) -> Result<bool, String> {
 }
 
 /// `{ home, targets: [{ id, root, present, error }], claudeCodeUser }`: `error` (else null) says why
-/// a home is unusable (see `fs_io::safe_home`; then `present` is false); `claudeCodeUser`:
+/// a home is unusable (see `fs_io::safe_home`; then `present` is false); Hermes' `root` is its
+/// active profile's folder (`fs_io::active_hermes_home`); `claudeCodeUser`:
 /// `~/.claude` exists.
 #[tauri::command]
 pub fn framework_homes() -> Result<Value, String> {
@@ -343,9 +344,16 @@ pub fn framework_homes() -> Result<Value, String> {
     let targets = crate::fs_io::framework_homes(&env)
         .into_iter()
         .map(|(id, root)| {
-            let (present, error) = match crate::fs_io::safe_home(id, &root, &env.home) {
-                Ok(_) => (home_present(id, &root)?, None),
-                Err(e) => (false, Some(e)),
+            let usable = crate::fs_io::safe_home(id, &root, &env.home).and_then(|_| match id {
+                "hermes" => crate::fs_io::active_hermes_home(&root),
+                _ => Ok(root.clone()),
+            });
+            let (root, present, error) = match usable {
+                Ok(active) => {
+                    let present = home_present(id, &active)?;
+                    (active, present, None)
+                }
+                Err(e) => (root, false, Some(e)),
             };
             Ok(serde_json::json!({
                 "id": id,

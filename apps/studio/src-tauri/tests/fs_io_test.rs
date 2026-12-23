@@ -144,8 +144,9 @@ fn errors_never_contain_file_content() {
 fn skills_find() -> FindRequest {
     FindRequest {
         dir: "skills".into(),
-        file_name: "SKILL.md".into(),
+        file_name: Some("SKILL.md".into()),
         skip_dirs: vec!["venv".into()],
+        symlinks: SymlinkPolicy::Refuse,
     }
 }
 
@@ -199,6 +200,50 @@ fn finds_refuse_a_symlinked_entry_by_name() {
         err.contains("symlink") && err.contains("skills/a/link"),
         "{err}"
     );
+
+    // An install only probes for clashing names: it passes over the link, still not following it.
+    fs::write(d.path().join("skills/a/SKILL.md"), "a").unwrap();
+    fs::write(d.path().join("skills/a/run.sh"), "echo").unwrap();
+    let probe = |file_name: Option<String>| {
+        let find = FindRequest {
+            file_name,
+            symlinks: SymlinkPolicy::Skip,
+            ..skills_find()
+        };
+        let mut paths: Vec<_> = read_inputs(d.path(), &[], &[find], &DEFAULT_IO_LIMITS)
+            .unwrap()
+            .into_iter()
+            .map(|f| f.path)
+            .collect();
+        paths.sort();
+        paths
+    };
+    assert_eq!(probe(Some("SKILL.md".into())), ["skills/a/SKILL.md"]);
+    assert_eq!(probe(None), ["skills/a/SKILL.md", "skills/a/run.sh"]);
+}
+
+/// The same rules as the CLI's `activeHermesHome` (packages/builder/src/detect.ts).
+#[test]
+fn the_active_hermes_profile_is_the_home_plain_hermes_loads() {
+    let home = tempfile::tempdir().unwrap();
+    let root = home.path().join(".hermes");
+    let work = root.join("profiles/work");
+    assert_eq!(active_hermes_home(&root).unwrap(), root);
+    fs::create_dir_all(&work).unwrap();
+    assert_eq!(active_hermes_home(&root).unwrap(), root);
+    fs::write(root.join("active_profile"), "work\n").unwrap();
+    assert_eq!(active_hermes_home(&root).unwrap(), work);
+    assert_eq!(active_hermes_home(&work).unwrap(), work);
+    fs::write(root.join("active_profile"), "default\n").unwrap();
+    assert_eq!(active_hermes_home(&root).unwrap(), root);
+    for bad in ["gone", "../../.ssh"] {
+        fs::write(root.join("active_profile"), bad).unwrap();
+        let err = active_hermes_home(&root).unwrap_err();
+        assert!(
+            err.contains(bad) && err.contains("hermes profile use default"),
+            "{err}"
+        );
+    }
 }
 
 #[test]

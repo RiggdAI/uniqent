@@ -67,10 +67,10 @@ function secretBrainFiles(): Array<{ path: string; bytesBase64: string }> {
 }
 
 /** Every file under `root/dir` named `fileName`, skipping dot segments and `skipDirs` (Rust walk). */
-function find(root: string, f: { dir: string; fileName: string; skipDirs: string[] }) {
+function find(root: string, f: { dir: string; fileName: string | null; skipDirs: string[] }) {
   const prefix = `${root}/${f.dir}/`;
   return [...disk.keys()]
-    .filter((k) => k.startsWith(prefix) && k.endsWith(`/${f.fileName}`))
+    .filter((k) => k.startsWith(prefix) && (f.fileName === null || k.endsWith(`/${f.fileName}`)))
     .filter((k) =>
       k
         .slice(prefix.length)
@@ -94,9 +94,9 @@ const commands: Record<string, (args: Record<string, unknown>) => unknown> = {
     const root = a.root as string;
     readCalls.push(root);
     const files = (a.files as string[]).filter((p) => disk.has(`${root}/${p}`));
-    const found = (a.finds as Array<{ dir: string; fileName: string; skipDirs: string[] }>).flatMap(
-      (f) => find(root, f),
-    );
+    const found = (
+      a.finds as Array<{ dir: string; fileName: string | null; skipDirs: string[] }>
+    ).flatMap((f) => find(root, f));
     return [...new Set([...files, ...found])].map((path) => ({
       path,
       bytesBase64: toBase64(disk.get(`${root}/${path}`)!),

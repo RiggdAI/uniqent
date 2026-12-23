@@ -6,6 +6,7 @@ import {
   readFileSync,
   existsSync,
   statSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -197,6 +198,28 @@ describe('hermesAdapter.apply', () => {
     }
   });
 
+  it('reports a skill whose name an installed skill elsewhere already uses', async () => {
+    const root = tmp();
+    try {
+      mkdirSync(join(root, 'skills/work/inbox'), { recursive: true });
+      const mine = join(root, 'skills/work/inbox/SKILL.md');
+      writeFileSync(mine, '---\nname: triage\n---\nMine.\n');
+      // A symlinked skill is normal in a Hermes home and must not stop an install.
+      symlinkSync(tmpdir(), join(root, 'skills/linked'));
+      const bundle = makeBrain(2).toBundle();
+      const clash = async () =>
+        (await hermesAdapter.plan(bundle, { root })).lossiness.find(
+          (l) => l.component === 'skill triage',
+        );
+      expect((await clash())?.issue).toContain('skills/work/inbox/SKILL.md');
+
+      writeFileSync(mine, '---\nname: inbox\n---\nMine.\n');
+      expect(await clash()).toBeUndefined();
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it('reports replacing an existing, different MCP entry, skill and .env value — once', async () => {
     const root = tmp();
     try {
@@ -345,6 +368,23 @@ describe('hermesAdapter.detect', () => {
 });
 
 describe('hermesAdapter.export', () => {
+  it("captures a skill's scripts and binary files, not just its SKILL.md", async () => {
+    const root = tmp();
+    try {
+      const dir = join(root, 'skills/office/slides');
+      mkdirSync(join(dir, 'scripts'), { recursive: true });
+      writeFileSync(join(dir, 'SKILL.md'), '---\nname: slides\n---\nRun scripts/make.py.\n');
+      writeFileSync(join(dir, 'scripts/make.py'), 'print("hi")\n');
+      writeFileSync(join(dir, 'logo.png'), new Uint8Array([0x89, 0x50, 0xff, 0x00]));
+
+      const captured = await hermesAdapter.export({ root });
+      expect(captured.getText('skills/slides/scripts/make.py')).toBe('print("hi")\n');
+      expect([...captured.get('skills/slides/logo.png')!]).toEqual([0x89, 0x50, 0xff, 0x00]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it('captures SOUL.md, §-split memories, nested skills and MCP credential requirements', async () => {
     const root = tmp();
     try {
