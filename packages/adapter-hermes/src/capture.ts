@@ -3,6 +3,8 @@ import { Brain } from '@uniqent/builder/brain';
 import {
   joinPath,
   readText,
+  skillFolderFind,
+  skillSupportFiles,
   type InputRequest,
   type ReadFiles,
   type TargetContext,
@@ -11,11 +13,16 @@ import type { CredentialRequirement, MemoryProfile } from '@uniqent/spec';
 import { readMcpServers } from './config.js';
 import { fromHermesMcp } from './mcp.js';
 import { parseEntries } from './memory.js';
-import { CONFIG_FILE, MEMORY_FILE, SKILLS_DIR, SOUL_FILE, USER_FILE } from './translate.js';
+import {
+  CONFIG_FILE,
+  EXCLUDED_DIRS,
+  MEMORY_FILE,
+  SKILL_FILE,
+  SKILLS_DIR,
+  SOUL_FILE,
+  USER_FILE,
+} from './translate.js';
 
-/** Directories Hermes never scans for skills (agent/skill_utils.py EXCLUDED_SKILL_DIRS). */
-const EXCLUDED_DIRS = ['venv', 'node_modules', 'site-packages', '__pycache__'];
-const SKILL_FILE = 'SKILL.md';
 const CAPTURED_AT = '1970-01-01T00:00:00.000Z';
 
 /** Two skill directories under skills/ share a name, which a bundle cannot hold. */
@@ -29,14 +36,25 @@ export class DuplicateSkillError extends Error {
   }
 }
 
-/** Files a capture reads: the $HERMES_HOME files it maps, plus every SKILL.md under skills/. */
-export function captureInputs(_read: ReadFiles, ctx: TargetContext): InputRequest {
+/** Files a capture reads: the $HERMES_HOME files it maps, every SKILL.md under skills/, then those skills' folders. */
+export function captureInputs(read: ReadFiles, ctx: TargetContext): InputRequest {
   return {
     files: [SOUL_FILE, MEMORY_FILE, USER_FILE, CONFIG_FILE].map((path) => ({
       root: ctx.root,
       path,
     })),
-    finds: [{ root: ctx.root, dir: SKILLS_DIR, fileName: SKILL_FILE, skipDirs: EXCLUDED_DIRS }],
+    finds: [
+      {
+        root: ctx.root,
+        dir: SKILLS_DIR,
+        fileName: SKILL_FILE,
+        skipDirs: EXCLUDED_DIRS,
+        symlinks: 'refuse',
+      },
+      ...skillDirs(read, ctx.root).map((path) =>
+        skillFolderFind({ root: ctx.root, path }, EXCLUDED_DIRS),
+      ),
+    ],
   };
 }
 
@@ -102,7 +120,11 @@ export function capture(read: ReadFiles, ctx: TargetContext): Bundle {
     if (other !== undefined) throw new DuplicateSkillError(name, [other, dir]);
     seen.set(name, dir);
     // skillDirs() only lists directories whose SKILL.md was read.
-    brain.addSkill(name, readText(read, ctx.root, `${dir}/${SKILL_FILE}`)!);
+    brain.addSkill(
+      name,
+      readText(read, ctx.root, `${dir}/${SKILL_FILE}`)!,
+      skillSupportFiles(read, { root: ctx.root, path: dir }),
+    );
   }
 
   const credentials = new Map<string, CredentialRequirement>();

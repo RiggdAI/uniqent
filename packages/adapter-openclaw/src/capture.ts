@@ -2,6 +2,8 @@ import type { Bundle } from '@uniqent/core/pure';
 import {
   joinPath,
   readText,
+  skillFolderFind,
+  skillSupportFiles,
   type InputRequest,
   type ReadFiles,
   type TargetContext,
@@ -182,7 +184,7 @@ function tokenEnvVar(file: string, value: JsonValue, path: string): string | und
 
 /**
  * Files a capture reads: openclaw.json, then (once it is read) the workspace files it maps and
- * every SKILL.md under skills/ — only in the workspace openclaw.json names.
+ * every SKILL.md under skills/, then those skills' folders — only in the workspace openclaw.json names.
  */
 export function captureInputs(
   read: ReadFiles,
@@ -197,7 +199,18 @@ export function captureInputs(
       { root: ctx.root, path: CONFIG_FILE },
       ...WORKSPACE_FILES.map((name) => workspaceRef(ctx, workspace, name)),
     ],
-    finds: [{ root: skills.root, dir: skills.path, fileName: SKILL_FILE, skipDirs: [] }],
+    finds: [
+      {
+        root: skills.root,
+        dir: skills.path,
+        fileName: SKILL_FILE,
+        skipDirs: [],
+        symlinks: 'refuse',
+      },
+      ...skillNames(read, ctx, workspace).map((name) =>
+        skillFolderFind(workspaceRef(ctx, workspace, `${SKILLS_DIR}/${name}`), []),
+      ),
+    ],
   };
 }
 
@@ -253,8 +266,12 @@ function captureWorkspace(
 
   // skillNames() only lists skills whose SKILL.md was read.
   for (const name of skillNames(files, ctx, workspace)) {
-    const ref = workspaceRef(ctx, workspace, `${SKILLS_DIR}/${name}/${SKILL_FILE}`);
-    brain.addSkill(name, readText(files, ref.root, ref.path)!);
+    const folder = workspaceRef(ctx, workspace, `${SKILLS_DIR}/${name}`);
+    brain.addSkill(
+      name,
+      readText(files, folder.root, `${folder.path}/${SKILL_FILE}`)!,
+      skillSupportFiles(files, folder),
+    );
   }
 }
 

@@ -50,7 +50,12 @@ export const readViaRust: ReadFn = async (request) => {
       files: request.files.filter((f) => f.root === root).map((f) => f.path),
       finds: request.finds
         .filter((f) => f.root === root)
-        .map((f) => ({ dir: f.dir, fileName: f.fileName, skipDirs: f.skipDirs })),
+        .map((f) => ({
+          dir: f.dir,
+          fileName: f.fileName,
+          skipDirs: f.skipDirs,
+          symlinks: f.symlinks,
+        })),
     });
     for (const f of files) read.set(joinPath(root, f.path), fromBase64(f.bytesBase64));
   }

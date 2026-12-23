@@ -147,7 +147,7 @@ describe('claudeCodePure (no disk)', () => {
 
   it('captures depth-1 skills and an MCP bearer credential requirement without its value', () => {
     expect(claudeCodePure.captureInputs(new Map(), ctx).finds).toEqual([
-      { root: '/p', dir: '.claude/skills', fileName: 'SKILL.md', skipDirs: [] },
+      { root: '/p', dir: '.claude/skills', fileName: 'SKILL.md', skipDirs: [], symlinks: 'refuse' },
     ]);
     const files = new Map([
       ['/p/.claude/skills/b/SKILL.md', enc.encode('---\nname: b\n---\n')],

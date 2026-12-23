@@ -76,7 +76,7 @@ describe('gatherInputs', () => {
             { root: '/r', path: 'a' },
             ...(asked.has('/r/a') ? [{ root: '/r', path: 'b' }] : []),
           ],
-          finds: [{ root: '/r', dir: 'd', fileName: 'X', skipDirs: [] }],
+          finds: [{ root: '/r', dir: 'd', fileName: 'X', skipDirs: [], symlinks: 'refuse' }],
         };
       },
       async (): Promise<ReadFiles> => new Map(),

@@ -9,6 +9,7 @@ import {
   gatherInputs,
   nodeContext,
   readFromDisk,
+  type FindRef,
   type InputRequest,
   type PureAdapter,
   type ReadFn,
@@ -31,7 +32,7 @@ export interface InstallFixture {
   /** What the pure adapter asked to read (root-relative) and the bytes it got, on the seed. */
   inputs: {
     files: string[];
-    finds: Array<{ dir: string; fileName: string; skipDirs: string[] }>;
+    finds: Array<Omit<FindRef, 'root'>>;
     read: Record<string, string>; // path → base64
   };
   /** The pure translate's writes for the seed + credentials — exactly what Studio hands to write_outputs. */
@@ -206,7 +207,7 @@ async function pureTranslation(
   return {
     inputs: {
       files: files.map((f) => f.path),
-      finds: finds.map((f) => ({ dir: f.dir, fileName: f.fileName, skipDirs: f.skipDirs })),
+      finds: finds.map(({ root: _root, ...find }) => find),
       read: Object.fromEntries(
         [...read]
           .map(([abs, bytes]) => [underRoot(ctx.root, abs), Buffer.from(bytes).toString('base64')])

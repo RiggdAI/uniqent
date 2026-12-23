@@ -191,6 +191,7 @@ describe('claudeCodeAdapter.export', () => {
         join(root, '.claude', 'skills', 'code-review', 'SKILL.md'),
         '---\nname: code-review\n---\nReview.\n',
       );
+      writeFileSync(join(root, '.claude/skills/code-review/checklist.md'), '- tests\n');
       writeFileSync(
         join(root, '.mcp.json'),
         JSON.stringify({
@@ -208,6 +209,7 @@ describe('claudeCodeAdapter.export', () => {
       const bundle = await claudeCodeAdapter.export({ root });
       const cred = bundle.manifest().credentials.find((c) => c.ref === 'github_token');
       expect(cred?.type).toBe('bearer'); // requirement recovered → captured brain stays functional
+      expect(bundle.getText('skills/code-review/checklist.md')).toBe('- tests\n');
       expect(cred?.consumedBy).toContain('mcp:github');
       expect(validateBundle(bundle).ok).toBe(true);
       expect(scanForSecrets(bundle)).toHaveLength(0); // value scrubbed → scan clean

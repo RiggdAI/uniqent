@@ -1,15 +1,5 @@
+import { frontmatterName } from '../skill-frontmatter.js';
 import { HubHttpError, bodySnippet, hubFetch, type FetchFn } from './http.js';
-
-/** The `name:` declared in a SKILL.md YAML frontmatter block, if any. */
-function frontmatterName(skillMd: string): string | undefined {
-  const block = /^---\r?\n([\s\S]*?)\r?\n---/.exec(skillMd)?.[1];
-  const line = block?.split(/\r?\n/).find((l) => /^name\s*:/.test(l));
-  const value = line
-    ?.replace(/^name\s*:\s*/, '')
-    .trim()
-    .replace(/^(['"])(.*)\1$/, '$2');
-  return value ? value : undefined;
-}
 
 /**
  * The directory holding a SKILL.md URL (or the stem of a `<name>.md` URL). GitHub URLs carry an

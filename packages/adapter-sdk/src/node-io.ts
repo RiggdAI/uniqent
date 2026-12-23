@@ -52,17 +52,22 @@ const readBytes = (abs: string): Promise<Uint8Array> => readFile(abs);
 const readEntries = (abs: string): Promise<Dirent[]> => readdir(abs, { withFileTypes: true });
 
 /**
- * Every `find.fileName` under `dir`, keyed by absolute path. Dot entries and `skipDirs` are
- * skipped; any other symlink throws SymlinkRefusedError (never followed, never silently dropped).
+ * Every `find.fileName` (null = every file) under `dir`, keyed by absolute path. Dot entries and
+ * `skipDirs` are skipped; any other symlink throws SymlinkRefusedError unless `find.symlinks` is
+ * `skip` (never followed).
  */
 async function walk(dir: string, find: FindRef, out: Map<string, Uint8Array>): Promise<void> {
   const entries = (await readOrAbsent(dir, readEntries)) ?? [];
   for (const e of entries) {
     if (e.name.startsWith('.') || find.skipDirs.includes(e.name)) continue;
     const abs = joinPath(dir, e.name);
-    if (e.isSymbolicLink()) throw new SymlinkRefusedError(abs);
+    if (e.isSymbolicLink()) {
+      if (find.symlinks === 'skip') continue;
+      throw new SymlinkRefusedError(abs);
+    }
     if (e.isDirectory()) await walk(abs, find, out);
-    else if (e.isFile() && e.name === find.fileName) out.set(abs, await readNamed(abs, readBytes));
+    else if (e.isFile() && (find.fileName === null || e.name === find.fileName))
+      out.set(abs, await readNamed(abs, readBytes));
   }
 }
 

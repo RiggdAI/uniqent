@@ -10,6 +10,7 @@ import {
   sameBytes,
   shellQuote,
   type FileRef,
+  type FindRef,
   type InputRequest,
   type InstallPlan,
   type Lossiness,
@@ -20,6 +21,7 @@ import {
   type TargetContext,
   type Translation,
 } from '@uniqent/adapter-sdk/pure';
+import { frontmatterName } from '@uniqent/builder/brain';
 import { CHANNEL_TOKEN_ENV } from './channels.js';
 import { disabledMemoryFlags, memoryLimits, mergeMcpServers, readMcpServers } from './config.js';
 import { envName, mergeEnv } from './env.js';
@@ -39,6 +41,9 @@ export const USER_FILE = 'memories/USER.md';
 export const CONFIG_FILE = 'config.yaml';
 export const ENV_FILE = '.env';
 export const SKILLS_DIR = 'skills';
+export const SKILL_FILE = 'SKILL.md';
+/** Directories Hermes never scans for skills (agent/skill_utils.py EXCLUDED_SKILL_DIRS). */
+export const EXCLUDED_DIRS = ['venv', 'node_modules', 'site-packages', '__pycache__'];
 /** Names the profile bare `hermes` starts in; written by `hermes profile use` (hermes_cli/main.py). */
 export const ACTIVE_PROFILE_FILE = 'active_profile';
 
@@ -52,6 +57,8 @@ export interface HermesHome {
   activeProfile: string | undefined;
   /** Existing files at the bundle's `skills/...` paths, keyed by bundle path. */
   skills: Map<string, Uint8Array>;
+  /** Every SKILL.md already under skills/, keyed by root-relative path. */
+  installedSkills: Map<string, Uint8Array>;
 }
 
 export interface FileWrite {
@@ -122,14 +129,27 @@ const bundleSkills = (bundle: Bundle): string[] =>
 
 /**
  * Files the install reads: the $HERMES_HOME files it merges into or checks, then the target of every
- * bundle skill file (a hostile skill path throws PathEscapeError here, before anything is read).
+ * bundle skill file (a hostile skill path throws PathEscapeError here, before anything is read), and
+ * the SKILL.md files already installed (Hermes finds skills at any depth, so names can clash).
  */
 export function inputs(bundle: Bundle, _read: ReadFiles, ctx: TargetContext): InputRequest {
   const files: FileRef[] = [
     ...HOME_FILES.map((path) => ({ root: ctx.root, path })),
     ...bundleSkills(bundle).map((path) => ({ root: ctx.root, path: skillPath(ctx.root, path) })),
   ];
-  return { files, finds: [] };
+  const finds: FindRef[] =
+    bundle.skillNames().length === 0
+      ? []
+      : [
+          {
+            root: ctx.root,
+            dir: SKILLS_DIR,
+            fileName: SKILL_FILE,
+            skipDirs: EXCLUDED_DIRS,
+            symlinks: 'skip',
+          },
+        ];
+  return { files, finds };
 }
 
 /** The current $HERMES_HOME state from the files `inputs()` asked for. */
@@ -139,6 +159,12 @@ function homeFrom(bundle: Bundle, read: ReadFiles, ctx: TargetContext): HermesHo
     const prior = read.get(skillTarget(ctx.root, path));
     if (prior !== undefined) skills.set(path, prior);
   }
+  const base = joinPath(ctx.root, '');
+  const installedSkills = new Map(
+    [...read]
+      .filter(([p]) => p.startsWith(`${base}${SKILLS_DIR}/`) && p.endsWith(`/${SKILL_FILE}`))
+      .map(([p, bytes]) => [p.slice(base.length), bytes]),
+  );
   return {
     soul: readText(read, ctx.root, SOUL_FILE),
     memory: readText(read, ctx.root, MEMORY_FILE),
@@ -147,7 +173,41 @@ function homeFrom(bundle: Bundle, read: ReadFiles, ctx: TargetContext): HermesHo
     env: readText(read, ctx.root, ENV_FILE),
     activeProfile: readText(read, ctx.root, ACTIVE_PROFILE_FILE)?.trim(),
     skills,
+    installedSkills,
   };
+}
+
+const UTF8 = new TextDecoder();
+
+/** The names Hermes loads a skill by: its folder name and its declared `name` (agent/skill_utils.py). */
+function skillAliases(path: string, bytes: Uint8Array): string[] {
+  const folder = path.split('/').at(-2);
+  return [folder, frontmatterName(UTF8.decode(bytes))].filter((n): n is string => n !== undefined);
+}
+
+/**
+ * Installed skills elsewhere under skills/ that answer to the same name as a bundle skill. Hermes
+ * then loads neither by name, unless the two SKILL.md files are byte-identical.
+ */
+function skillClashes(bundle: Bundle, home: HermesHome): Lossiness[] {
+  return bundle.skillNames().flatMap((name) => {
+    const path = `${SKILLS_DIR}/${name}/${SKILL_FILE}`;
+    const bytes = bundle.get(path);
+    if (bytes === undefined) return [];
+    const aliases = new Set(skillAliases(path, bytes));
+    const clashing = [...home.installedSkills]
+      .filter(([p, other]) => p !== path && !sameBytes(other, bytes))
+      .filter(([p, other]) => skillAliases(p, other).some((alias) => aliases.has(alias)))
+      .map(([p]) => p);
+    if (clashing.length === 0) return [];
+    return [
+      {
+        component: `skill ${name}`,
+        action: 'transformed',
+        issue: `you already have a skill with this name at ${clashing.sort().join(', ')}; Hermes will load neither by name until you rename or remove one.`,
+      },
+    ];
+  });
 }
 
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
@@ -271,6 +331,8 @@ function draft(bundle: Bundle, home: HermesHome, root: string): Draft {
       });
     add(path, 'skill file', bytes);
   }
+
+  lossiness.push(...skillClashes(bundle, home));
 
   const declared = new Set(requiredCredentialRefs(bundle, ['mcp', 'channel']));
   const env: EnvBinding[] = [];

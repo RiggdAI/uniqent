@@ -10,13 +10,23 @@ use std::path::{Component, Path, PathBuf};
 /// Mode for files holding resolved secrets (TS `OWNER_ONLY`).
 pub const OWNER_ONLY: u32 = 0o600;
 
-/// Every file named `file_name` under `root/dir` at any depth (TS `FindRef` without `root`).
+/// What a find does at a symlink: fail naming it, or pass over it. It is never followed.
+#[derive(Deserialize, Clone, Copy, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub enum SymlinkPolicy {
+    Refuse,
+    Skip,
+}
+
+/// Every file named `file_name` (None = every file) under `root/dir` at any depth (TS `FindRef`
+/// without `root`).
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FindRequest {
     pub dir: String,
-    pub file_name: String,
+    pub file_name: Option<String>,
     pub skip_dirs: Vec<String>,
+    pub symlinks: SymlinkPolicy,
 }
 
 /// One file read: its root-relative POSIX path and its bytes.
@@ -129,7 +139,7 @@ pub fn read_inputs(
 }
 
 /// Every `find.file_name` under `dir` (absent dir → none). Dot entries and `skip_dirs` are
-/// skipped; any other symlink is refused by name (never followed, never silently dropped).
+/// skipped; any other symlink is refused by name unless `find.symlinks` is `Skip` (never followed).
 fn walk(
     dir: &Path,
     rel_dir: &str,
@@ -156,6 +166,9 @@ fn walk(
             .file_type()
             .map_err(|e| format!("cannot stat {}: {e}", abs.display()))?;
         if file_type.is_symlink() {
+            if find.symlinks == SymlinkPolicy::Skip {
+                continue;
+            }
             return Err(format!(
                 "refusing to read {}: it is a symlink. Replace it with a real copy of what it \
                  points to (or export from the real location), then re-run.",
@@ -164,7 +177,9 @@ fn walk(
         }
         if file_type.is_dir() {
             walk(&abs, &rel, find, limits, out, total)?;
-        } else if file_type.is_file() && name == find.file_name {
+        } else if file_type.is_file()
+            && find.file_name.as_ref().is_none_or(|wanted| *wanted == name)
+        {
             read_one(&abs, &rel, limits, out, total)?;
         }
     }
@@ -409,6 +424,39 @@ pub fn framework_homes(env: &HomeEnv) -> Vec<(&'static str, PathBuf)> {
                 .unwrap_or_else(|| env.home.join(".openclaw")),
         ),
     ]
+}
+
+/// The home plain `hermes` really loads for `root`: the folder its `active_profile` names, unless
+/// `root` already is a profile folder or no profile is active. Same rules as the CLI's
+/// `activeHermesHome` (packages/builder/src/detect.ts).
+pub fn active_hermes_home(root: &Path) -> Result<PathBuf, String> {
+    if root.parent().and_then(Path::file_name) == Some("profiles".as_ref()) {
+        return Ok(root.to_path_buf());
+    }
+    let file = root.join("active_profile");
+    let text = match std::fs::read_to_string(&file) {
+        Ok(text) => text,
+        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(root.to_path_buf()),
+        Err(e) => return Err(format!("cannot read {}: {e}", file.display())),
+    };
+    let profile = text.trim();
+    if profile.is_empty() || profile == "default" {
+        return Ok(root.to_path_buf());
+    }
+    let valid = profile.len() <= 64
+        && !profile.starts_with(['-', '_'])
+        && profile
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '-' | '_'));
+    let dir = root.join("profiles").join(profile);
+    if !valid || !dir.is_dir() {
+        return Err(format!(
+            "Hermes is set to profile \"{profile}\", but it has no folder under {}; run \
+             `hermes profile use default` or pick the folder with \"Choose folder…\"",
+            root.join("profiles").display()
+        ));
+    }
+    Ok(dir)
 }
 
 /// `path` canonicalized through its nearest existing ancestor, the missing rest appended.

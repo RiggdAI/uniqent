@@ -24,9 +24,10 @@ const commands: Record<string, (args: Record<string, unknown>) => unknown> = {
     const root = a.root as string;
     if (symlinked?.startsWith(`${root}/`)) throw `refusing ${symlinked}: it is a symlink`;
     const files = (a.files as string[]).filter((p) => disk.has(`${root}/${p}`));
-    const found = (a.finds as Array<{ dir: string; fileName: string }>).flatMap((f) =>
+    const found = (a.finds as Array<{ dir: string; fileName: string | null }>).flatMap((f) =>
       [...disk.keys()]
-        .filter((k) => k.startsWith(`${root}/${f.dir}/`) && k.endsWith(`/${f.fileName}`))
+        .filter((k) => k.startsWith(`${root}/${f.dir}/`))
+        .filter((k) => f.fileName === null || k.endsWith(`/${f.fileName}`))
         .map((k) => k.slice(root.length + 1)),
     );
     return [...files, ...found].map((path) => ({
