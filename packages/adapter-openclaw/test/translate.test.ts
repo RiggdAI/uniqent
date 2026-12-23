@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { Brain } from '@uniqent/builder';
 import type { Bundle } from '@uniqent/core';
 import { gatherInputs, joinPath, PathEscapeError, type ReadFiles } from '@uniqent/adapter-sdk/pure';
-import { openClawPure } from '../src/pure';
+import { AgentSelectionError, openClawPure } from '../src/pure';
 
 const META = {
   name: 'dev',
@@ -138,5 +138,88 @@ describe('openClawPure (no disk)', () => {
     const captured = openClawPure.capture(read, ctx);
     expect(captured.memoryFacts().map((m) => [m.id, m.text])).toEqual([['m1', 'prefers pnpm']]);
     expect(captured.memoryEpisodic().map((m) => [m.id, m.text])).toEqual([['e1', 'met Bob']]);
+  });
+
+  describe('agent workspace', () => {
+    const files = (agents: unknown) => {
+      const read = new Map([['/s/openclaw.json', enc.encode(JSON.stringify({ agents }))]]);
+      return openClawPure
+        .inputs(bundle, read, ctx, configAsked)
+        .files.map((f) => joinPath(f.root, f.path));
+    };
+
+    it("uses the only agent's own workspace over agents.defaults", () => {
+      const asked = files({
+        defaults: { workspace: '/shared' },
+        entries: { ops: { workspace: '/work/ops' } },
+      });
+      expect(asked).toContain('/work/ops/SOUL.md');
+      expect(asked).not.toContain('/shared/SOUL.md');
+    });
+
+    it('uses the agent marked default among several, and the legacy agents.list form', () => {
+      const entries = { ops: { workspace: '/ops' }, main: { workspace: '/main', default: true } };
+      expect(files({ entries })).toContain('/main/SOUL.md');
+      const list = [{ id: 'main', workspace: '/listed' }];
+      expect(files({ list })).toContain('/listed/SOUL.md');
+    });
+
+    it('falls back to the shared workspace for an agent that sets none', () => {
+      expect(files({ defaults: { workspace: '/shared' }, entries: { main: {} } })).toContain(
+        '/shared/SOUL.md',
+      );
+      expect(files({ entries: { main: {} } })).toContain('/s/workspace/SOUL.md');
+    });
+
+    it('refuses to guess between several agents with no default', () => {
+      expect(() => files({ entries: { ops: {}, main: {} } })).toThrow(AgentSelectionError);
+      expect(() => files({ entries: { ops: {}, main: {} } })).toThrow('main, ops');
+    });
+  });
+
+  it("reports USER.md over OpenClaw's fixed 4,000-character cap", () => {
+    const b = Brain.create(META);
+    b.setProfile({ bio: 'x'.repeat(4000) });
+    const issue = openClawPure
+      .plan(b.toBundle(), new Map(), ctx)
+      .lossiness.find((l) => l.component === 'workspace USER.md')?.issue;
+    expect(issue).toContain('4000');
+  });
+
+  it('says a Discord channel needs its plugin, and gives the command to recreate each schedule', () => {
+    const b = Brain.create(META);
+    b.addChannelFromCatalog('discord');
+    b.addTask({
+      id: 'standup',
+      name: "Dana's standup",
+      trigger: { type: 'schedule', cron: '0 9 * * 1-5' },
+      action: { kind: 'prompt', prompt: 'Summarize yesterday.' },
+      enabled: true,
+    });
+    const loss = openClawPure.plan(b.toBundle(), new Map(), ctx).lossiness;
+    expect(loss.map((l) => l.issue).join('\n')).toContain(
+      'openclaw plugins install @openclaw/discord',
+    );
+    expect(loss.find((l) => l.component === 'task:standup')?.issue).toContain(
+      `openclaw automations create '0 9 * * 1-5' 'Summarize yesterday.' --name 'Dana'\\''s standup'`,
+    );
+  });
+
+  it('captures a channel token held as a SecretRef object, by name only', () => {
+    const token = { source: 'env', provider: 'default', id: 'MY_DISCORD_TOKEN' };
+    const read = new Map([
+      ['/s/openclaw.json', enc.encode(JSON.stringify({ channels: { discord: { token } } }))],
+    ]);
+    expect(openClawPure.capture(read, ctx).channels()).toMatchObject([
+      { id: 'discord', credentialRef: 'my_discord_token' },
+    ]);
+  });
+
+  it('captures a remote server with no transport as SSE, the way OpenClaw runs it', () => {
+    const servers = { legacy: { url: 'https://example.com/sse' } };
+    const read = new Map([['/s/openclaw.json', enc.encode(JSON.stringify({ mcp: { servers } }))]]);
+    expect(openClawPure.capture(read, ctx).mcpServers()).toMatchObject([
+      { id: 'legacy', transport: 'sse', url: 'https://example.com/sse' },
+    ]);
   });
 });

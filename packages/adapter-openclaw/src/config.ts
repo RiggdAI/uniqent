@@ -28,6 +28,20 @@ export class OpenClawConfigError extends Error {
   }
 }
 
+/** openclaw.json has several agents and none marked default, so no workspace can be chosen. */
+export class AgentSelectionError extends Error {
+  constructor(
+    readonly file: string,
+    readonly agentIds: string[],
+  ) {
+    super(
+      `${file} defines several agents (${agentIds.join(', ')}) and no default, so Uniqent cannot tell ` +
+        'which one to use; set "default": true on one entry under agents.entries, then re-run',
+    );
+    this.name = 'AgentSelectionError';
+  }
+}
+
 function isJsonObject(value: unknown): value is JsonObject {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -74,13 +88,55 @@ function agentDefault(file: string, config: JsonObject, key: string): JsonValue 
   return defaults?.[key];
 }
 
-/** `agents.defaults.workspace`, when configured. */
-export function configuredWorkspace(file: string, config: JsonObject): string | undefined {
-  const value = agentDefault(file, config, 'workspace');
+/** Configured agents by id: `agents.entries` (a record), else the legacy `agents.list` (an array). */
+function agentEntries(file: string, config: JsonObject): Array<[string, JsonObject]> {
+  const agents = objectAt(file, config, 'agents', 'agents') ?? {};
+  const entries = objectAt(file, agents, 'entries', 'agents.entries');
+  if (entries !== undefined)
+    return Object.keys(entries).map((id) => [
+      id,
+      objectAt(file, entries, id, `agents.entries.${id}`) ?? {},
+    ]);
+  if (agents.list === undefined) return [];
+  if (!Array.isArray(agents.list))
+    throw new OpenClawConfigError(file, '"agents.list" is not an array');
+  return agents.list.map((entry, i) => {
+    if (!isJsonObject(entry) || typeof entry.id !== 'string')
+      throw new OpenClawConfigError(file, `"agents.list[${i}]" is not an agent with an id`);
+    return [entry.id, entry];
+  });
+}
+
+/**
+ * The agent OpenClaw uses when none is named (src/agents/agent-roster.ts): the single entry
+ * marked `default`, else the only entry. Undefined when no agents are configured.
+ */
+function defaultAgent(file: string, config: JsonObject): [string, JsonObject] | undefined {
+  const entries = agentEntries(file, config);
+  if (entries.length <= 1) return entries[0];
+  const marked = entries.filter(([, entry]) => entry.default === true);
+  if (marked.length === 1) return marked[0];
+  throw new AgentSelectionError(file, entries.map(([id]) => id).sort());
+}
+
+function workspacePath(
+  file: string,
+  value: JsonValue | undefined,
+  path: string,
+): string | undefined {
   if (value === undefined) return undefined;
   if (typeof value !== 'string' || value.trim() === '')
-    throw new OpenClawConfigError(file, '"agents.defaults.workspace" is not a non-empty string');
+    throw new OpenClawConfigError(file, `"${path}" is not a non-empty string`);
   return value;
+}
+
+/** The default agent's own `workspace`, else `agents.defaults.workspace`, when configured. */
+export function configuredWorkspace(file: string, config: JsonObject): string | undefined {
+  const agent = defaultAgent(file, config);
+  return (
+    (agent && workspacePath(file, agent[1].workspace, `agents.entries.${agent[0]}.workspace`)) ??
+    workspacePath(file, agentDefault(file, config, 'workspace'), 'agents.defaults.workspace')
+  );
 }
 
 /** `agents.defaults.bootstrapMaxChars`, when configured. */

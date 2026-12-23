@@ -30,6 +30,7 @@ import {
   publishBundle,
   findFeatured,
   featuredBrains,
+  activeHermesHome,
   detectTarget,
   AmbiguousTargetError,
   hasNoComponents,
@@ -343,9 +344,10 @@ async function runInstall(bundle: Bundle, opts: RunInstallOpts, io: CliIo): Prom
   return 0;
 }
 
-/** --root default for a known target on this machine (see defaultRoot). */
-function rootFor(target: string): string {
-  return defaultRoot(target, process.env, homedir(), process.cwd());
+/** --root default for a known target on this machine (see defaultRoot, activeHermesHome). */
+async function rootFor(target: string): Promise<string> {
+  const root = defaultRoot(target, process.env, homedir(), process.cwd());
+  return target === 'hermes' ? activeHermesHome(root) : root;
 }
 
 /** Print an error and return false when `target` names no adapter. */
@@ -364,7 +366,7 @@ async function install(args: string[], io: CliIo): Promise<number> {
   }
   const target = typeof flags.target === 'string' ? flags.target : 'claude-code';
   if (!knownTarget('install', target, io)) return 1;
-  const root = typeof flags.root === 'string' ? flags.root : rootFor(target);
+  const root = typeof flags.root === 'string' ? flags.root : await rootFor(target);
   let bundle: Bundle;
   try {
     bundle = await resolveBundle(file, flags, io);
@@ -413,7 +415,7 @@ async function resolveTryTarget(
     if (!(e instanceof AmbiguousTargetError)) throw e;
     if (target) {
       const match = e.candidates.find((c) => c.id === target);
-      return { target, root: root ?? match?.configRoot ?? rootFor(target) };
+      return { target, root: root ?? match?.configRoot ?? (await rootFor(target)) };
     }
     io.error('try: found more than one agent framework:');
     for (const c of e.candidates) io.error(`  ${c.id}  (${c.configRoot})`);
@@ -424,7 +426,7 @@ async function resolveTryTarget(
     io.log(`detected: ${ADAPTERS[guess.id]?.displayName ?? guess.id} (${guess.configRoot})`);
     return { target: guess.id, root: root ?? guess.configRoot };
   }
-  if (target) return { target, root: root ?? rootFor(target) };
+  if (target) return { target, root: root ?? (await rootFor(target)) };
   const where = root ?? process.cwd();
   io.log(`no agent detected — setting up ${claudeCodeAdapter.displayName} in ${where}`);
   return { target: 'claude-code', root: where };

@@ -9,6 +9,7 @@ import {
   readText,
   requiredCredentialRefs,
   sameBytes,
+  shellQuote,
   type FileRef,
   type InputRequest,
   type InstallPlan,
@@ -40,6 +41,7 @@ import {
   resolveWorkspace,
   soulBody,
   userBody,
+  USER_MD_MAX_CHARS,
   withManagedSection,
   workspaceRef,
 } from './workspace.js';
@@ -55,7 +57,7 @@ export class MissingCredentialError extends Error {
   constructor(readonly refs: string[]) {
     super(
       `missing credential value(s) for ${refs.join(', ')}: openclaw.json would reference an unset ` +
-        'env var and OpenClaw refuses to load such a config; resolve every credential before apply()',
+        'env var, leaving the server or channel unusable; resolve every credential before apply()',
     );
     this.name = 'MissingCredentialError';
   }
@@ -184,10 +186,14 @@ function draftInstall(bundle: Bundle, read: ReadFiles, ctx: TargetContext): Draf
       body,
     );
     files.push({ ref, summary, content });
-    if (content.length > maxChars)
+    const limit = name === 'USER.md' ? Math.min(maxChars, USER_MD_MAX_CHARS) : maxChars;
+    if (content.length > limit)
       lossiness.push({
         component: `workspace ${name}`,
-        issue: `${content.length} chars exceeds OpenClaw's per-file bootstrap limit (agents.defaults.bootstrapMaxChars = ${maxChars}); OpenClaw truncates it when injecting into the prompt.`,
+        issue:
+          limit === maxChars
+            ? `${content.length} chars exceeds OpenClaw's per-file bootstrap limit (agents.defaults.bootstrapMaxChars = ${maxChars}); OpenClaw truncates it when injecting into the prompt.`
+            : `${content.length} chars exceeds OpenClaw's fixed ${limit}-char limit for ${name}; OpenClaw truncates it when injecting into the prompt.`,
         action: 'truncated',
       });
   }
@@ -266,6 +272,13 @@ function draftInstall(bundle: Bundle, read: ReadFiles, ctx: TargetContext): Draf
         issue: `replaces your existing ${replaced.map((k) => `channels.${channel.kind}.${k}`).join(', ')} in openclaw.json.`,
         action: 'transformed',
       });
+    if (channel.kind === 'discord')
+      lossiness.push({
+        component: `channel:${channel.id}`,
+        issue:
+          'OpenClaw ships Discord as a separate plugin; if it is not installed yet, run `openclaw plugins install @openclaw/discord`.',
+        action: 'transformed',
+      });
     if (channel.config && Object.keys(channel.config).length > 0)
       lossiness.push({
         component: `channel:${channel.id}`,
@@ -296,11 +309,13 @@ function draftInstall(bundle: Bundle, read: ReadFiles, ctx: TargetContext): Draf
       issue: `${bundle.memoryEpisodic().length} episodic item(s) not installed; Uniqent only writes curated memory to MEMORY.md.`,
       action: 'dropped',
     });
-  if (bundle.tasks().length > 0)
+  for (const t of bundle.tasks())
     lossiness.push({
-      component: 'tasks',
+      component: `task:${t.id}`,
       issue:
-        'OpenClaw cron jobs live in the gateway-managed job store (openclaw cron), not openclaw.json; recreate them with `openclaw cron add`.',
+        t.trigger.type === 'schedule'
+          ? `OpenClaw schedules live in the running Gateway, not openclaw.json; recreate with \`openclaw automations create ${shellQuote(t.trigger.cron)} ${t.action.prompt === undefined ? '<prompt>' : shellQuote(t.action.prompt)} --name ${shellQuote(t.name)}\`.`
+          : `a ${t.trigger.type} trigger is not installed; set it up with \`openclaw automations\`.`,
       action: 'dropped',
     });
   if (bundle.tools().length > 0)

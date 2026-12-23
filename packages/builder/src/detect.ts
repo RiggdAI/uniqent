@@ -1,5 +1,5 @@
-import { stat } from 'node:fs/promises';
-import { join } from 'node:path';
+import { readFile, stat } from 'node:fs/promises';
+import { basename, dirname, join } from 'node:path';
 
 import { PROJECT_MARKERS, projectTargets } from './detect-markers.js';
 import type { ProjectMarker, TargetGuess } from './detect-markers.js';
@@ -35,6 +35,35 @@ async function exists(p: string): Promise<boolean> {
   }
 }
 
+/** Hermes' `active_profile` names a profile that does not exist, so `hermes` itself cannot start. */
+export class MissingHermesProfileError extends Error {
+  constructor(
+    readonly profile: string,
+    readonly dir: string,
+  ) {
+    super(
+      `Hermes is set to profile "${profile}", but ${dir} does not exist; run \`hermes profile use default\` or pass --root <dir>`,
+    );
+    this.name = 'MissingHermesProfileError';
+  }
+}
+
+/**
+ * The home plain `hermes` really loads for `home`: its sticky `active_profile`'s folder, unless
+ * `home` already is a profile folder or no profile is active (hermes_cli/main.py).
+ */
+export async function activeHermesHome(home: string): Promise<string> {
+  if (basename(dirname(home)) === 'profiles') return home;
+  const file = join(home, 'active_profile');
+  if (!(await exists(file))) return home;
+  const profile = (await readFile(file, 'utf8')).trim();
+  if (profile === '' || profile === 'default') return home;
+  const dir = join(home, 'profiles', profile);
+  if (!/^[a-z0-9][a-z0-9_-]{0,63}$/.test(profile) || !(await exists(dir)))
+    throw new MissingHermesProfileError(profile, dir);
+  return dir;
+}
+
 /** Frameworks whose project-level markers sit in `cwd`; each installs into `cwd`. */
 async function detectProject(cwd: string): Promise<TargetGuess[]> {
   const present = new Set<ProjectMarker>();
@@ -55,9 +84,12 @@ async function detectHome(input: DetectInput): Promise<TargetGuess[]> {
     found.push({ id: 'openclaw', configRoot: join(input.home, '.openclaw') });
   // Hermes: an explicit HERMES_HOME, else the ~/.hermes dir.
   const hermesDir = input.env.HERMES_HOME;
-  if (hermesDir) found.push({ id: 'hermes', configRoot: hermesDir });
+  if (hermesDir) found.push({ id: 'hermes', configRoot: await activeHermesHome(hermesDir) });
   else if (await exists(join(input.home, '.hermes')))
-    found.push({ id: 'hermes', configRoot: join(input.home, '.hermes') });
+    found.push({
+      id: 'hermes',
+      configRoot: await activeHermesHome(join(input.home, '.hermes')),
+    });
   return found;
 }
 

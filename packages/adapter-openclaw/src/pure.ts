@@ -14,5 +14,5 @@ export const openClawPure: PureAdapter = {
 };
 export { MissingCredentialError, EnvNameCollisionError } from './translate.js';
 export { ManagedSectionError, MANAGED_BEGIN, MANAGED_END } from './workspace.js';
-export { OpenClawConfigError } from './config.js';
+export { AgentSelectionError, OpenClawConfigError } from './config.js';
 export { EnvValueEncodingError, InvalidEnvNameError } from './env.js';
