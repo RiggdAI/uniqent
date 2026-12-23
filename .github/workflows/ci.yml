@@ -122,13 +122,9 @@ jobs:
           workspaces: apps/studio/src-tauri
 
       - name: cargo test
-        run: |
-          source "$HOME/.cargo/env"
-          cargo test
+        run: cargo test
         working-directory: apps/studio/src-tauri
 
       - name: cargo clippy
-        run: |
-          source "$HOME/.cargo/env"
-          cargo clippy --all-targets -- -D warnings
+        run: cargo clippy --all-targets -- -D warnings
         working-directory: apps/studio/src-tauri
