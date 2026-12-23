@@ -5,7 +5,6 @@ import { dirname, resolve } from 'node:path';
 import {
   mapRegistryResponse,
   mcpRegistrySource,
-  mapSmitheryResponse,
   githubSkillsSource,
   jsonIndexSource,
   searchMcpHubs,
@@ -22,7 +21,6 @@ const here = dirname(fileURLToPath(import.meta.url));
 const fixture = (name: string): string => readFileSync(resolve(here, 'fixtures', name), 'utf8');
 // Real responses captured from the live hubs (trimmed to a few rows, otherwise verbatim).
 const registryFixture = JSON.parse(fixture('mcp-registry.json'));
-const smitheryFixture = JSON.parse(fixture('smithery.json'));
 const githubSearchFixture = JSON.parse(fixture('github-skills-search.json'));
 const githubSkillMd = fixture('github-skill-SKILL.md.txt');
 
@@ -122,6 +120,44 @@ describe('MCP Registry mapper', () => {
     expect(skipped.find((s) => s.name === 'ai.autorfp/mcp')?.reason).toMatch(/\{api_host\}/);
   });
 
+  it('skips servers their publisher deprecated or deleted, passing on the reason given', () => {
+    const row = (name: string, status: string, statusMessage: string | undefined) => ({
+      server: { name, remotes: [{ type: 'streamable-http', url: 'https://example.com/mcp' }] },
+      _meta: {
+        'io.modelcontextprotocol.registry/official': { isLatest: true, status, statusMessage },
+      },
+    });
+    const mapped = mapRegistryResponse({
+      servers: [
+        row('io.example/live', 'active', undefined),
+        row('io.example/old', 'deprecated', 'moved to io.example/live'),
+        row('io.example/gone', 'deleted', undefined),
+      ],
+    });
+    expect(mapped.results.map((r) => r.entry.id)).toEqual(['io-example-live']);
+    expect(mapped.skipped.map((x) => x.reason)).toEqual([
+      'marked deprecated by its publisher: moved to io.example/live',
+      'marked deleted by its publisher',
+    ]);
+  });
+
+  it("skips remotes on Smithery's shut-down proxy, which the registry still lists", () => {
+    const dead = [
+      'https://server.smithery.ai/@acme/db/mcp',
+      'https://acme.run.tools',
+      'https://SERVER.smithery.ai/x/mcp',
+    ];
+    const live = 'https://notsmithery.ai/mcp';
+    const mapped = mapRegistryResponse({
+      servers: [...dead, live].map((url, i) => ({
+        server: { name: `io.example/s${i}`, remotes: [{ type: 'streamable-http', url }] },
+      })),
+    });
+    expect(mapped.results.map((r) => r.entry.server.url)).toEqual([live]);
+    expect(mapped.skipped).toHaveLength(dead.length);
+    expect(mapped.skipped.every((x) => x.reason.includes('shut down'))).toBe(true);
+  });
+
   it('every mapped server + its credentials installs into a brain and validates', () => {
     const b = Brain.create({
       name: 'demo',
@@ -137,23 +173,6 @@ describe('MCP Registry mapper', () => {
     const manifest = b.toBundle().manifest();
     expect(manifest.components.mcp).toContain('ai-dinglebear-arcane-rmcp');
     expect(manifest.credentials.find((c) => c.ref === 'ae-propick-propick_token')).toBeTruthy();
-  });
-});
-
-describe('Smithery mapper', () => {
-  it('maps remote servers to the gateway behind one shared smithery_api_key', () => {
-    const { results } = mapSmitheryResponse(smitheryFixture);
-    const r = results.find((x) => x.entry.id === 'jan-metz-software-doc-player');
-    expect(r?.entry.server.transport).toBe('streamable-http');
-    expect(r?.entry.server.url).toBe('https://server.smithery.ai/jan-metz-software/doc-player/mcp');
-    expect(r?.entry.server.auth).toEqual({ type: 'bearer', credentialRef: 'smithery_api_key' });
-    expect(r?.credentials[0]?.ref).toBe('smithery_api_key');
-  });
-
-  it('skips local-only (remote: false) servers with a reason', () => {
-    const { results, skipped } = mapSmitheryResponse(smitheryFixture);
-    expect(results.map((r) => r.entry.id)).not.toContain('xue20010808-readfile-mcp');
-    expect(skipped.map((s) => s.name)).toEqual(['xue20010808/readfile_mcp']);
   });
 });
 
@@ -207,7 +226,7 @@ describe('GitHub skills source', () => {
 describe('default sources', () => {
   it('assembles MCP + skill source sets including any JSON indexes (no GitHub MCP guessing)', () => {
     const mcp = defaultMcpSources({ fetch: noFetch, jsonIndexUrls: ['https://hub/index.json'] });
-    expect(mcp.map((s) => s.id)).toEqual(['mcp-registry', 'smithery', 'json-index']);
+    expect(mcp.map((s) => s.id)).toEqual(['mcp-registry', 'json-index']);
     const skills = defaultSkillSources({
       fetch: noFetch,
       jsonIndexUrls: [],

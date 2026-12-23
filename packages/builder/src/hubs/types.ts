@@ -3,7 +3,7 @@ import type { McpCatalogEntry } from '../catalog/mcp.js';
 
 /** A discovered MCP server, normalized to the builder's catalog-entry shape. */
 export interface McpHubResult {
-  /** Which source produced this, e.g. "mcp-registry" | "smithery" | "json-index". */
+  /** Which source produced this, e.g. "mcp-registry" | "json-index". */
   source: string;
   /** Ready to add via the same path as a custom MCP server. */
   entry: McpCatalogEntry;

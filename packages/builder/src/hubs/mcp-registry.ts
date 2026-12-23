@@ -6,7 +6,7 @@ import { slugifyId } from './types.js';
 import { hubFetchJson, type FetchFn } from './http.js';
 import { isSecretName, refSuffix } from '../mcp/normalize.js';
 
-const ENDPOINT = 'https://registry.modelcontextprotocol.io/v0/servers';
+const ENDPOINT = 'https://registry.modelcontextprotocol.io/v0.1/servers';
 const SOURCE = 'mcp-registry';
 
 /*
@@ -55,7 +55,11 @@ const RegistryRow = z.object({
   _meta: z
     .object({
       'io.modelcontextprotocol.registry/official': z
-        .object({ isLatest: z.boolean().optional() })
+        .object({
+          isLatest: z.boolean().optional(),
+          status: z.enum(['active', 'deprecated', 'deleted']).optional(),
+          statusMessage: z.string().optional(),
+        })
         .optional(),
     })
     .optional(),
@@ -86,6 +90,9 @@ const BARE_VAR_RE = /^\$?\{[^}]+\}$/;
 /** An Authorization value that is a bearer credential: `Bearer {x}`. */
 const BEARER_VAR_RE = /^Bearer \$?\{[^}]+\}$/i;
 
+/** Smithery's proxy shut down on 2026-10-31 (https://smithery.ai/future); the registry still lists it. */
+const SMITHERY_PROXY_RE = /^https?:\/\/(?:server\.smithery\.ai|(?:[^/]+\.)?run\.tools)(?:[:/]|$)/i;
+
 /** How each supported registry type is run. Anything else is skipped with a reason. */
 const RUNTIME_BY_REGISTRY: Record<string, string> = { npm: 'npx', pypi: 'uvx', oci: 'docker' };
 
@@ -93,6 +100,14 @@ function isLatest(row: RegistryRow): boolean {
   const meta = row._meta?.['io.modelcontextprotocol.registry/official'];
   // Only filter out rows explicitly marked stale; treat unknown as latest.
   return meta?.isLatest !== false;
+}
+
+/** Why a row should not be offered although it is the latest version, if so. */
+function retiredReason(row: RegistryRow): string | undefined {
+  const meta = row._meta?.['io.modelcontextprotocol.registry/official'];
+  if (meta?.status === undefined || meta.status === 'active') return undefined;
+  const reason = `marked ${meta.status} by its publisher`;
+  return meta.statusMessage ? `${reason}: ${meta.statusMessage}` : reason;
 }
 
 function credential(
@@ -132,6 +147,11 @@ function mapRemote(
 ): Mapped<ServerWithCreds> {
   if (TEMPLATE_RE.test(remote.url)) {
     return fail(`remote URL ${remote.url} needs template variables filled in`);
+  }
+  if (SMITHERY_PROXY_RE.test(remote.url)) {
+    return fail(
+      `remote URL ${remote.url} uses Smithery's proxy, which shut down on 2026-10-31; use the vendor's own MCP URL`,
+    );
   }
   if (remote.type !== 'streamable-http' && remote.type !== 'sse') {
     return fail(`remote transport "${remote.type}" is not supported`);
@@ -370,6 +390,11 @@ export function mapRegistryResponse(json: unknown): SourceResults<McpHubResult> 
       continue;
     }
     if (!isLatest(row.data)) continue;
+    const retired = retiredReason(row.data);
+    if (retired !== undefined) {
+      skipped.push({ source: SOURCE, name: row.data.server.name, reason: retired });
+      continue;
+    }
     const mapped = mapRegistryServer(row.data);
     if (mapped.ok) results.push(mapped.value);
     else skipped.push({ source: SOURCE, name: row.data.server.name, reason: mapped.reason });
