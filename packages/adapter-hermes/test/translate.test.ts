@@ -32,15 +32,49 @@ const read = new Map([
 ]);
 
 describe('hermesPure (no disk)', () => {
-  it('asks for the five HERMES_HOME files plus every bundle skill target, nothing else', () => {
+  it('asks for the HERMES_HOME files plus every bundle skill target, nothing else', () => {
     expect(hermesPure.inputs(bundle, new Map(), ctx).files.map((f) => f.path)).toEqual([
       'SOUL.md',
       'memories/MEMORY.md',
       'memories/USER.md',
       'config.yaml',
       '.env',
+      'active_profile',
       ...bundle.list().filter((p) => p.startsWith('skills/')),
     ]);
+  });
+
+  it('reports that Hermes is on another profile and will not load this home', () => {
+    const active = new Map([...read, ['/h/active_profile', enc.encode('work\n')]]);
+    const issue = hermesPure
+      .plan(bundle, active, ctx)
+      .lossiness.find((l) => l.component === 'hermes profile')?.issue;
+    expect(issue).toContain('/h/profiles/work');
+    const onDefault = new Map([...read, ['/h/active_profile', enc.encode('default\n')]]);
+    expect(hermesPure.plan(bundle, onDefault, ctx).lossiness.map((l) => l.component)).not.toContain(
+      'hermes profile',
+    );
+  });
+
+  it('reports memory written to a store the user has switched off', () => {
+    const off = new Map([['/h/config.yaml', enc.encode('memory:\n  memory_enabled: false\n')]]);
+    const issues = hermesPure.plan(bundle, off, ctx).lossiness.map((l) => l.issue);
+    expect(issues.join('\n')).toContain('memory.memory_enabled is false');
+  });
+
+  it('gives a paste-ready paused cron command for each schedule', () => {
+    const b = Brain.create(META);
+    b.addTask({
+      id: 'standup',
+      name: 'Standup',
+      trigger: { type: 'schedule', cron: '0 9 * * 1-5' },
+      action: { kind: 'prompt', prompt: "Summarize Dana's day." },
+      enabled: true,
+    });
+    const loss = hermesPure.plan(b.toBundle(), new Map(), ctx).lossiness;
+    expect(loss.find((l) => l.component === 'task:standup')?.issue).toContain(
+      `hermes cron create '0 9 * * 1-5' 'Summarize Dana'\\''s day.' --name 'Standup' --paused`,
+    );
   });
 
   it('reports replacing an existing, different skill file', () => {

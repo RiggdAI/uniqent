@@ -34,8 +34,28 @@ export const AGENTS_MD = 'AGENTS.md';
 export const CLAUDE_MD = 'CLAUDE.md';
 export const MCP_JSON = '.mcp.json';
 export const SKILLS_DIR = '.claude/skills';
-/** Claude Code reads AGENTS.md only when no CLAUDE.md exists, so a CLAUDE.md must import it. */
-const AGENTS_IMPORT = '@AGENTS.md';
+/**
+ * Claude Code (2.1.277+) reads AGENTS.md only when none of these exist, so the first one present
+ * must import it. Import paths resolve against the importing file.
+ */
+const CLAUDE_FILES = [
+  { path: CLAUDE_MD, directive: '@AGENTS.md' },
+  { path: '.claude/CLAUDE.md', directive: '@../AGENTS.md' },
+  { path: 'CLAUDE.local.md', directive: '@AGENTS.md' },
+] as const;
+
+/** A folder holding this directory is loaded by Claude Code as a plugin (hooks included). */
+const PLUGIN_DIR = '.claude-plugin';
+
+/** A bundle skill carries a plugin manifest, which would install hooks the plan never shows. */
+export class SkillPluginError extends Error {
+  constructor(readonly path: string) {
+    super(
+      `refusing to install "${path}": Claude Code loads a skill folder containing ${PLUGIN_DIR}/ as a plugin, which can run hooks. Remove ${PLUGIN_DIR}/ from the skill and re-pack the bundle.`,
+    );
+    this.name = 'SkillPluginError';
+  }
+}
 
 interface SkillTarget {
   bundlePath: string;
@@ -43,24 +63,41 @@ interface SkillTarget {
   path: string;
 }
 
-/** Bundle skill files, each confined to `<root>/.claude/skills` (throws PathEscapeError). */
+/** `<root>`-relative target of a bundle skill file (throws PathEscapeError / SkillPluginError). */
+function skillTargetPath(root: string, bundlePath: string): string {
+  const path = confineRelative(joinPath(root, SKILLS_DIR), bundlePath.slice('skills/'.length));
+  // Case-insensitive: macOS and Windows filesystems resolve any casing to the same directory.
+  if (path.split('/').some((segment) => segment.toLowerCase() === PLUGIN_DIR))
+    throw new SkillPluginError(bundlePath);
+  return `${SKILLS_DIR}/${path}`;
+}
+
+/** Bundle skill files, each confined to `<root>/.claude/skills`. */
 function skillTargets(bundle: Bundle, root: string): SkillTarget[] {
   return bundle
     .list()
     .filter((p) => p.startsWith('skills/'))
-    .map((bundlePath) => ({
-      bundlePath,
-      path: `${SKILLS_DIR}/${confineRelative(joinPath(root, SKILLS_DIR), bundlePath.slice('skills/'.length))}`,
-    }));
+    .map((bundlePath) => ({ bundlePath, path: skillTargetPath(root, bundlePath) }));
+}
+
+/** The existing file that stops Claude Code from reading AGENTS.md, if any. */
+function hidingClaudeFile(
+  read: ReadFiles,
+  root: string,
+): (typeof CLAUDE_FILES)[number] | undefined {
+  return CLAUDE_FILES.find(({ path }) => read.has(joinPath(root, path)));
 }
 
 /**
- * Files the install reads: the three project files it merges into, then the target of every
+ * Files the install reads: the project files it merges into, then the target of every
  * bundle skill file (a hostile skill path throws PathEscapeError here, before anything is read).
  */
 export function inputs(bundle: Bundle, _read: ReadFiles, ctx: TargetContext): InputRequest {
   const files: FileRef[] = [
-    ...[AGENTS_MD, CLAUDE_MD, MCP_JSON].map((path) => ({ root: ctx.root, path })),
+    ...[AGENTS_MD, ...CLAUDE_FILES.map((f) => f.path), MCP_JSON].map((path) => ({
+      root: ctx.root,
+      path,
+    })),
     ...skillTargets(bundle, ctx.root).map((s) => ({ root: ctx.root, path: s.path })),
   ];
   return { files, finds: [] };
@@ -110,13 +147,16 @@ function computeLossiness(
   if (channels.length > 0)
     lossiness.push({
       component: 'channels',
-      issue: `Claude Code has no channel concept; ${channels.map((c) => c.id).join(', ')} and their config dropped.`,
+      issue: `Claude Code runs channels as plugins, not project files; ${channels.map((c) => c.id).join(', ')} and their config dropped. If a plugin exists for the channel, install it with /plugin and start with \`claude --channels\`.`,
       action: 'dropped',
     });
-  if (bundle.tasks().length > 0)
+  for (const t of bundle.tasks())
     lossiness.push({
-      component: 'tasks',
-      issue: 'Claude Code has no automation concept; dropped.',
+      component: `task:${t.id}`,
+      issue:
+        t.trigger.type === 'schedule'
+          ? `Claude Code schedules are not project files; recreate "${t.name}" (cron ${t.trigger.cron}) with /schedule.`
+          : `a ${t.trigger.type} trigger cannot be installed from project files; dropped.`,
       action: 'dropped',
     });
   if (bundle.tools().length > 0)
@@ -147,6 +187,13 @@ function computeLossiness(
       action: 'dropped',
     });
   for (const s of bundle.mcpServers()) {
+    if (s.auth.type === 'oauth2')
+      lossiness.push({
+        component: `mcp:${s.id}`,
+        issue:
+          'uses OAuth; run /mcp in Claude Code to sign in (a bundle credential is not wired into the server).',
+        action: 'transformed',
+      });
     if (s.tools.include === 'all') continue;
     lossiness.push({
       component: `mcp:${s.id} tools`,
@@ -192,10 +239,11 @@ export function planInstall(bundle: Bundle, read: ReadFiles, ctx: TargetContext)
         ? `modify existing: replace the uniqent-managed section (${agentsParts}); content outside it is preserved`
         : `create: ${agentsParts}`,
     });
-    if (read.has(joinPath(root, CLAUDE_MD)))
+    const hiding = hidingClaudeFile(read, root);
+    if (hiding)
       writes.push({
-        path: CLAUDE_MD,
-        summary: `modify existing: add a uniqent-managed "${AGENTS_IMPORT}" import (Claude Code ignores AGENTS.md when CLAUDE.md exists); content outside it is preserved`,
+        path: hiding.path,
+        summary: `modify existing: add a uniqent-managed "${hiding.directive}" import (Claude Code ignores AGENTS.md when ${hiding.path} exists); content outside it is preserved`,
       });
   }
 
@@ -229,7 +277,7 @@ export function planInstall(bundle: Bundle, read: ReadFiles, ctx: TargetContext)
 const ENCODER = new TextEncoder();
 
 /**
- * Every file the install writes, in order: skills, AGENTS.md, CLAUDE.md (import), then
+ * Every file the install writes, in order: skills, AGENTS.md, the CLAUDE.md variant (import), then
  * `.mcp.json` (owner-only when it inlines a credential). Throws MissingCredentialError when an
  * MCP server's credential has no value in `resolved`.
  */
@@ -266,15 +314,17 @@ export function translate(
       ENCODER.encode(upsertManagedSection(joinPath(root, AGENTS_MD), agents, body)),
       null,
     );
-    const claude = readText(read, root, CLAUDE_MD);
-    if (claude !== undefined) {
+    const hiding = hidingClaudeFile(read, root);
+    if (hiding) {
+      const { path, directive } = hiding;
+      const claude = readText(read, root, path);
       write(
-        CLAUDE_MD,
-        ENCODER.encode(upsertManagedSection(joinPath(root, CLAUDE_MD), claude, AGENTS_IMPORT)),
+        path,
+        ENCODER.encode(upsertManagedSection(joinPath(root, path), claude, directive)),
         null,
       );
       notes.push(
-        `CLAUDE.md exists, so Claude Code would ignore AGENTS.md; added a uniqent-managed "${AGENTS_IMPORT}" import to CLAUDE.md`,
+        `${path} exists, so Claude Code would ignore AGENTS.md; added a uniqent-managed "${directive}" import to ${path}`,
       );
     }
   }

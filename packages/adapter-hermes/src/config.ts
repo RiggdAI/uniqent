@@ -42,6 +42,16 @@ export function memoryLimits(raw: string | undefined): { memory: number; user: n
   };
 }
 
+/** `memory.<flag>` switches the user has turned off, so Hermes never loads that store. */
+export function disabledMemoryFlags(raw: string | undefined): Set<string> {
+  const doc = parseConfig(raw);
+  return new Set(
+    ['memory_enabled', 'user_profile_enabled'].filter(
+      (flag) => doc.getIn(['memory', flag]) === false,
+    ),
+  );
+}
+
 /**
  * Set `mcp_servers.<id>` for each entry in config.yaml text and return the new text. Every other
  * key, server and comment in the file survives; re-merging the same entries is byte-identical.

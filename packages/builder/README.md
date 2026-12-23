@@ -8,7 +8,7 @@ Part of **[Uniqent](https://github.com/RiggdAI/uniqent)** — _any brain, any ag
 
 - **Assemble a brain** — build a `Brain` model (persona, MCP stack, skills, memory, channels, config) via a fluent API, then call `.validate()` or `.toBundle()` to emit a validated `Bundle`.
 - **Built-in catalogs** — `MCP_CATALOG`, `SKILL_CATALOG`, and `CHANNEL_CATALOG` for curated servers and channels; `addMcpFromCatalog` / `addSkillFromCatalog` / `addChannelFromCatalog` on `Brain` for one-call wiring.
-- **Hub discovery** — `searchMcpHubs` / `searchSkillHubs` fan out across the MCP Registry, Smithery, GitHub, and any JSON-index hub, with per-source error isolation; `defaultMcpSources` / `defaultSkillSources` assemble the standard source list.
+- **Hub discovery** — `searchMcpHubs` / `searchSkillHubs` fan out across the MCP Registry, GitHub, and any JSON-index hub, with per-source error isolation; `defaultMcpSources` / `defaultSkillSources` assemble the standard source list.
 - **Memory tooling** — `parseMemoryMarkdown` splits markdown into structured `ImportedMemoryItem`s, extracting Obsidian-style `[[entities]]` and `#tags`; `memoryGraph` builds a force-directed knowledge graph; `importVault` ingests an entire second-brain vault folder (SOUL.md → persona, USER.md → profile, notes → memory).
 - **Featured brains & framework detection** — `featuredBrains()` / `findFeatured(name)` expose the curated example catalog; `detectTarget({ cwd, home })` probes the machine for a known agent framework (Claude Code, OpenClaw, Hermes).
 
@@ -112,7 +112,7 @@ console.log(findFeatured('research-analyst'));
 | `CHANNEL_CATALOG`     | `ChannelCatalogEntry[]` | Curated channels                                                                                                                                                                                 |
 | `searchMcpHubs`       | async function          | Fan-out MCP search across `CatalogSource[]`                                                                                                                                                      |
 | `searchSkillHubs`     | async function          | Fan-out skill search across `CatalogSource[]`                                                                                                                                                    |
-| `defaultMcpSources`   | function                | Standard MCP hub sources (MCP Registry + Smithery + JSON indexes)                                                                                                                                |
+| `defaultMcpSources`   | function                | Standard MCP hub sources (MCP Registry + JSON indexes)                                                                                                                                           |
 | `defaultSkillSources` | function                | Standard skill hub sources (GitHub + JSON indexes)                                                                                                                                               |
 | `installMcpHubResult` | function                | Add a hub result (server + all credentials) to a `Brain`                                                                                                                                         |
 | `parseMemoryMarkdown` | function                | Split markdown into `ImportedMemoryItem[]` with `[[entities]]` / `#tags`                                                                                                                         |

@@ -6,3 +6,7 @@ allowBuilds:
   '@tauri-apps/cli': true
   '@tauri-apps/cli-darwin-arm64': true
   '@tauri-apps/cli-darwin-x64': true
+# tiptap-markdown 0.9.0 (latest) still resolves vulnerable parser releases; keep them on patched ones.
+overrides:
+  markdown-it: ^14.3.3
+  linkify-it: ^5.0.2

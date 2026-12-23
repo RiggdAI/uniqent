@@ -1216,7 +1216,7 @@ function HubMcpPanel({
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted-foreground">
-        Search the MCP Registry and Smithery. Adding a server brings its credential requirements.
+        Search the MCP Registry. Adding a server brings its credential requirements.
       </p>
       <HubIndexManager />
       <div className="flex gap-2">

@@ -28,7 +28,7 @@ npm i -g @uniqent/cli      # or use: npx @uniqent/cli <command>
 | `validate <dir\|file>`                 | Validate a bundle directory or packed `.uniqent` file against the canonical schema and report errors.                                                     |
 | `pack <dir>`                           | Pack a canonical bundle directory into a `.uniqent` file; validates and secret-scans before writing.                                                      |
 | `search <query>`                       | Search a registry index (`--registry <url>` or `UNIQENT_REGISTRY`) and list matching bundles.                                                             |
-| `hub <mcp\|skills> <query>`            | Search MCP server hubs (MCP Registry, Smithery) or skill hubs (GitHub) for servers and skills to add to a brain.                                          |
+| `hub <mcp\|skills> <query>`            | Search MCP server hubs (MCP Registry) or skill hubs (GitHub) for servers and skills to add to a brain.                                                    |
 | `export`                               | Capture an existing framework setup (Claude Code, Hermes, or OpenClaw) back into a canonical `.uniqent` bundle, scrubbing secrets to credential refs.     |
 | `import-vault <dir>`                   | Capture an Obsidian / second-brain vault folder (markdown notes, `[[links]]`, `#tags`) into a `.uniqent` bundle (`--sign` / `--key <k>` to sign it).      |
 | `publish-memory <pack.json\|notes.md>` | Publish a memory pack to a hosted hub (default `uniqent.ai`). Accepts a structured `.json` pack or freeform markdown.                                     |

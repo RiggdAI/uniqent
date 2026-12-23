@@ -7,3 +7,4 @@ export * from './types.js';
 export * from './io.js';
 export * from './pure-paths.js';
 export * from './credentials.js';
+export * from './shell.js';

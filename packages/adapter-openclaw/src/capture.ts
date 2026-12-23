@@ -112,8 +112,9 @@ function toServer(file: string, capture: Capture, id: string, entry: JsonObject)
   const consumer = `mcp:${id}`;
   const command = asString(file, entry.command, `${at}.command`);
   const url = asString(file, entry.url, `${at}.url`);
+  // OpenClaw connects to a remote server that names no transport over SSE.
   const transport =
-    asString(file, entry.transport, `${at}.transport`) ?? (command ? 'stdio' : 'streamable-http');
+    asString(file, entry.transport, `${at}.transport`) ?? (command ? 'stdio' : 'sse');
   if (transport !== 'stdio' && transport !== 'sse' && transport !== 'streamable-http')
     throw new OpenClawConfigError(file, `"${at}.transport" is not stdio|sse|streamable-http`);
   const include = asStringArray(
@@ -171,6 +172,13 @@ const CHANNEL_TOKEN_FIELD = { telegram: 'botToken', discord: 'token' } as const;
 const WORKSPACE_FILES = ['SOUL.md', 'IDENTITY.md', 'AGENTS.md', 'USER.md', 'MEMORY.md'];
 const SKILL_FILE = 'SKILL.md';
 const SKILL_RE = /^([^/]+)\/SKILL\.md$/;
+
+/** The env var a channel token names, as `${VAR}` or an env SecretRef; undefined = a literal token. */
+function tokenEnvVar(file: string, value: JsonValue, path: string): string | undefined {
+  if (typeof value === 'object' && value !== null && !Array.isArray(value))
+    return value.source === 'env' ? asString(file, value.id, `${path}.id`) : undefined;
+  return /^\$\{([A-Z_][A-Z0-9_]*)\}$/.exec(asString(file, value, path) ?? '')?.[1];
+}
 
 /**
  * Files a capture reads: openclaw.json, then (once it is read) the workspace files it maps and
@@ -275,12 +283,12 @@ export function capture(read: ReadFiles, ctx: TargetContext): Bundle {
   const channels = objectAt(file, config, 'channels', 'channels') ?? {};
   for (const [kind, field] of Object.entries(CHANNEL_TOKEN_FIELD)) {
     const block = objectAt(file, channels, kind, `channels.${kind}`);
-    const token = block && asString(file, block[field], `channels.${kind}.${field}`);
+    const token = block?.[field];
     if (token === undefined) continue;
-    const m = /^\$\{([A-Z_][A-Z0-9_]*)\}$/.exec(token);
+    const envVar = tokenEnvVar(file, token, `channels.${kind}.${field}`);
     const ref = need(
       capture,
-      m?.[1] ? refFor(m[1]) : `${kind}_bot_token`,
+      envVar ? refFor(envVar) : `${kind}_bot_token`,
       'apiKey',
       `channel:${kind}`,
     );

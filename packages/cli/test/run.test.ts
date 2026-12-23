@@ -289,7 +289,7 @@ describe('uniqent cli', () => {
     }
   });
 
-  it('hub mcp searches the registry + smithery and lists results', async () => {
+  it('hub mcp searches the registry and lists results', async () => {
     const orig = globalThis.fetch;
     try {
       globalThis.fetch = (async (input: unknown) => {
@@ -310,19 +310,7 @@ describe('uniqent cli', () => {
             }),
           );
         }
-        // Smithery
-        return new Response(
-          JSON.stringify({
-            servers: [
-              {
-                qualifiedName: 'acme/db',
-                displayName: 'DB',
-                description: 'database',
-                useCount: 99,
-              },
-            ],
-          }),
-        );
+        throw new Error(`unexpected fetch ${url}`);
       }) as typeof fetch;
       const { io, logs } = capture();
       const code = await run(['hub', 'mcp', 'web'], io);
@@ -330,8 +318,6 @@ describe('uniqent cli', () => {
       const out = logs.join('\n');
       expect(out).toContain('io-example-web');
       expect(out).toContain('[mcp-registry]');
-      expect(out).toContain('acme-db');
-      expect(out).toContain('[smithery]');
     } finally {
       globalThis.fetch = orig;
     }

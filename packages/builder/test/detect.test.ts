@@ -87,6 +87,22 @@ describe('detectTarget', () => {
     });
   });
 
+  it("follows Hermes' active profile, which is the home plain `hermes` loads", async () => {
+    const root = join(home, '.hermes');
+    const work = join(root, 'profiles', 'work');
+    await mkdir(work, { recursive: true });
+    await writeFile(join(root, 'active_profile'), 'work\n');
+    const at = async (env: Record<string, string>) =>
+      (await detectTarget({ cwd, home, env }))?.configRoot;
+    expect(await at({})).toBe(work);
+    expect(await at({ HERMES_HOME: root })).toBe(work);
+    expect(await at({ HERMES_HOME: work })).toBe(work);
+    await writeFile(join(root, 'active_profile'), 'default\n');
+    expect(await at({})).toBe(root);
+    await writeFile(join(root, 'active_profile'), 'gone\n');
+    await expect(at({})).rejects.toThrow('profile "gone"');
+  });
+
   it('detects openclaw from the default ~/.openclaw/openclaw.json', async () => {
     await mkdir(join(home, '.openclaw'));
     await writeFile(join(home, '.openclaw', 'openclaw.json'), '{}');

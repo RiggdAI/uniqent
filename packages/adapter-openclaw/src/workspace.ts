@@ -11,7 +11,8 @@ import { stripMemoryMarkup } from '@uniqent/builder/memory';
 /**
  * The OpenClaw agent workspace (docs.openclaw.ai/concepts/agent-workspace): SOUL.md, AGENTS.md,
  * USER.md, MEMORY.md and `skills/`. It is separate from the state dir; the default is
- * `<stateDir>/workspace`, overridden by `agents.defaults.workspace` (which supports `~`).
+ * `<stateDir>/workspace`, overridden by the agent's own `workspace` or `agents.defaults.workspace`
+ * (both support `~`).
  *
  * Uniqent never clobbers user-authored workspace files: it owns only a delimited managed
  * section, replaced on re-install, and keeps everything outside it byte-for-byte.
@@ -22,6 +23,9 @@ export const MANAGED_END = '<!-- uniqent:end -->';
 
 /** OpenClaw's default `agents.defaults.bootstrapMaxChars` (src/config/schema.help.models.ts). */
 export const DEFAULT_BOOTSTRAP_MAX_CHARS = 20000;
+
+/** OpenClaw's fixed USER.md cap, which `bootstrapMaxChars` cannot raise (USER_BOOTSTRAP_MAX_CHARS). */
+export const USER_MD_MAX_CHARS = 4000;
 
 /** A workspace file has an unbalanced or duplicated Uniqent managed section. */
 export class ManagedSectionError extends Error {
@@ -35,7 +39,7 @@ export class ManagedSectionError extends Error {
 }
 
 /**
- * Resolve the workspace dir: `agents.defaults.workspace` (`~` expanded against `ctx.home`, a
+ * Resolve the configured workspace dir (`~` expanded against `ctx.home`, a
  * relative path resolved against `ctx.cwd` as OpenClaw's resolveUserPath does), else
  * `<root>/workspace`.
  */

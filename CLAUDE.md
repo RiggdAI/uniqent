@@ -151,14 +151,18 @@ default).
   (`memories/MEMORY.md` ~2200 / `memories/USER.md` ~1375 chars, `\n§\n`-delimited entries, merged
   with existing ones, prioritized by `importance`, truncation reported in lossiness),
   skills→`skills/`, MCP→merged into `config.yaml` `mcp_servers` (only `${ENV}` refs), secrets
-  merged into `.env` (0600, never rewritten); tasks → lossiness with a `hermes cron create` hint. `uniqent install --target hermes` works. **Cross-framework proven:** the
+  merged into `.env` (0600, never rewritten); tasks → lossiness with a `hermes cron create … --paused` hint. Plain `hermes` loads
+  `<root>/profiles/<name>` when `<root>/active_profile` names one: the CLI's default root follows it
+  (`activeHermesHome` in `packages/builder/src/detect.ts`); an explicit `--root` and Studio install where
+  told and report the mismatch in lossiness. `uniqent install --target hermes` works. **Cross-framework proven:** the
   same `.uniqent` installs into both Claude Code and Hermes (a test asserts both, with Claude Code
   _transforming_ memory and Hermes _truncating_ it).
 - **OpenClaw** — `@uniqent/adapter-openclaw` (`--root` = state dir, default `~/.openclaw`):
   `openclaw.json` (JSON5, strict schema — unknown keys stop the gateway) is merged with only
   `mcp.servers.<id>` + telegram/discord `channels`, `${VAR}` refs with values in `<root>/.env`
-  (0600); persona/memory/profile/skills go to the workspace (`agents.defaults.workspace`, else
-  `<root>/workspace`) in managed sections; tasks → lossiness. All **three v1 adapters**
+  (0600); persona/memory/profile/skills go to the workspace (the default agent's own `workspace`, else
+  `agents.defaults.workspace`, else `<root>/workspace`; several agents with no default is an error) in
+  managed sections; tasks → lossiness. All **three v1 adapters**
   install the same signed `.uniqent` end to end (verified via the CLI). Studio's in-app **Install**
   button and the `uniqent install --target <claude-code|hermes|openclaw>` CLI both drive them.
 
@@ -166,7 +170,7 @@ default).
 
 **Hub discovery** — `packages/builder/src/hubs/` adds a framework-agnostic `CatalogSource` layer
 (built once; CLI + Studio consume it). `searchMcpHubs`/`searchSkillHubs` fan out across sources
-with per-source error isolation; sources: the official **MCP Registry** + **Smithery** (MCP) and
+with per-source error isolation; sources: the official **MCP Registry** (MCP) and
 **GitHub** repo search (skills), plus a zero-service **JSON-index** hub (`{ mcp, skills }` at any
 URL). Registry mappers turn server rows into `McpServer` (remotes→streamable-http; packages→stdio;
 secret env vars→`${credentialRef:…}` + explicit `CredentialRequirement`s — no secret value leaks).

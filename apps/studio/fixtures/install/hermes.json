@@ -47,6 +47,7 @@
       "memories/USER.md",
       "config.yaml",
       ".env",
+      "active_profile",
       "skills/triage/SKILL.md",
       "skills/triage/assets/logo.bin"
     ],

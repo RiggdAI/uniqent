@@ -381,7 +381,7 @@ describe('openClawAdapter', () => {
     rmSync(root, { recursive: true, force: true });
     const byComponent = Object.fromEntries(plan.lossiness.map((l) => [l.component, l.action]));
     expect(byComponent['channel:slack']).toBe('dropped');
-    expect(byComponent.tasks).toBe('dropped');
+    expect(byComponent['task:daily']).toBe('dropped');
     expect(byComponent['memory episodic']).toBe('dropped');
     expect(plan.channelRegistrations).toEqual(['telegram']);
   });

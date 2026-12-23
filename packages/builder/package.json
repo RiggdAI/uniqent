@@ -38,7 +38,7 @@
   "dependencies": {
     "@uniqent/core": "workspace:^",
     "@uniqent/spec": "workspace:^",
-    "zod": "^4.6.5"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "vitest": "^5.0.2"

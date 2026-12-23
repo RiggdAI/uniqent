@@ -8,6 +8,7 @@ import {
   readText,
   requiredCredentialRefs,
   sameBytes,
+  shellQuote,
   type FileRef,
   type InputRequest,
   type InstallPlan,
@@ -20,7 +21,7 @@ import {
   type Translation,
 } from '@uniqent/adapter-sdk/pure';
 import { CHANNEL_TOKEN_ENV } from './channels.js';
-import { memoryLimits, mergeMcpServers, readMcpServers } from './config.js';
+import { disabledMemoryFlags, memoryLimits, mergeMcpServers, readMcpServers } from './config.js';
 import { envName, mergeEnv } from './env.js';
 import { mcpCredentialRefs, toHermesMcp, unmappedAuth } from './mcp.js';
 import {
@@ -38,6 +39,8 @@ export const USER_FILE = 'memories/USER.md';
 export const CONFIG_FILE = 'config.yaml';
 export const ENV_FILE = '.env';
 export const SKILLS_DIR = 'skills';
+/** Names the profile bare `hermes` starts in; written by `hermes profile use` (hermes_cli/main.py). */
+export const ACTIVE_PROFILE_FILE = 'active_profile';
 
 /** Existing $HERMES_HOME files the install merges into (undefined = file absent). */
 export interface HermesHome {
@@ -46,6 +49,7 @@ export interface HermesHome {
   user: string | undefined;
   config: string | undefined;
   env: string | undefined;
+  activeProfile: string | undefined;
   /** Existing files at the bundle's `skills/...` paths, keyed by bundle path. */
   skills: Map<string, Uint8Array>;
 }
@@ -112,12 +116,12 @@ export function skillTarget(root: string, path: string): string {
   return joinPath(root, skillPath(root, path));
 }
 
-const HOME_FILES = [SOUL_FILE, MEMORY_FILE, USER_FILE, CONFIG_FILE, ENV_FILE];
+const HOME_FILES = [SOUL_FILE, MEMORY_FILE, USER_FILE, CONFIG_FILE, ENV_FILE, ACTIVE_PROFILE_FILE];
 const bundleSkills = (bundle: Bundle): string[] =>
   bundle.list().filter((p) => p.startsWith(`${SKILLS_DIR}/`));
 
 /**
- * Files the install reads: the five $HERMES_HOME files it merges into, then the target of every
+ * Files the install reads: the $HERMES_HOME files it merges into or checks, then the target of every
  * bundle skill file (a hostile skill path throws PathEscapeError here, before anything is read).
  */
 export function inputs(bundle: Bundle, _read: ReadFiles, ctx: TargetContext): InputRequest {
@@ -141,6 +145,7 @@ function homeFrom(bundle: Bundle, read: ReadFiles, ctx: TargetContext): HermesHo
     user: readText(read, ctx.root, USER_FILE),
     config: readText(read, ctx.root, CONFIG_FILE),
     env: readText(read, ctx.root, ENV_FILE),
+    activeProfile: readText(read, ctx.root, ACTIVE_PROFILE_FILE)?.trim(),
     skills,
   };
 }
@@ -179,6 +184,13 @@ function draft(bundle: Bundle, home: HermesHome, root: string): Draft {
     files.push({ path, content });
   };
 
+  if (home.activeProfile && home.activeProfile !== 'default')
+    lossiness.push({
+      component: 'hermes profile',
+      action: 'transformed',
+      issue: `Hermes is set to profile "${home.activeProfile}", so plain \`hermes\` will not load this install; install into ${joinPath(root, `profiles/${home.activeProfile}`)} instead, or start it with \`hermes -p default\`.`,
+    });
+
   const persona = bundle.persona();
   const policies = bundle.policies();
   const policiesMd = policies ? `## Policies\n\n${policies.trim()}\n` : undefined;
@@ -199,6 +211,15 @@ function draft(bundle: Bundle, home: HermesHome, root: string): Draft {
     );
 
   const limits = memoryLimits(home.config);
+  const disabled = disabledMemoryFlags(home.config);
+  const reportDisabled = (component: string, file: string, flag: string) => {
+    if (disabled.has(flag))
+      lossiness.push({
+        component,
+        action: 'transformed',
+        issue: `memory.${flag} is false in config.yaml, so Hermes will not load ${file} until you turn it on.`,
+      });
+  };
   const facts = bundle.memoryFacts();
   if (facts.length > 0) {
     const merged = mergeEntries(
@@ -211,6 +232,7 @@ function draft(bundle: Bundle, home: HermesHome, root: string): Draft {
       `${plural(merged.added.length, 'memory fact', 'memory facts')} added, ${merged.alreadyPresent.length} already present, ${merged.existing} existing kept`,
       merged.content,
     );
+    reportDisabled('memory', MEMORY_FILE, 'memory_enabled');
     if (merged.skipped.length > 0)
       lossiness.push(memoryLoss('memory', MEMORY_FILE, facts.length, merged, limits.memory));
   }
@@ -223,6 +245,7 @@ function draft(bundle: Bundle, home: HermesHome, root: string): Draft {
       `${plural(merged.added.length, 'profile field', 'profile fields')} added, ${merged.alreadyPresent.length} already present, ${merged.existing} existing kept`,
       merged.content,
     );
+    reportDisabled('memory profile', USER_FILE, 'user_profile_enabled');
     if (merged.skipped.length > 0)
       lossiness.push(
         memoryLoss('memory profile', USER_FILE, candidates.length, merged, limits.user),
@@ -337,7 +360,7 @@ function draft(bundle: Bundle, home: HermesHome, root: string): Draft {
       action: 'dropped',
       issue:
         t.trigger.type === 'schedule'
-          ? `Hermes keeps cron jobs in cron/jobs.json as live scheduler state (computed next_run_at, lock file), not an installable config; recreate with \`hermes cron create '${t.trigger.cron}' <prompt> --name '${t.name}'\`.`
+          ? `Hermes keeps cron jobs in cron/jobs.json as live scheduler state, which an install must not edit; recreate it, paused until you resume it, with \`hermes cron create ${shellQuote(t.trigger.cron)} ${t.action.prompt === undefined ? '<prompt>' : shellQuote(t.action.prompt)} --name ${shellQuote(t.name)} --paused\`.`
           : `Hermes cron supports only scheduled jobs; a ${t.trigger.type} trigger has no equivalent.`,
     });
 
