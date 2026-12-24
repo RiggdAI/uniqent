@@ -24,7 +24,7 @@ function writeMode(path: string, mode: number | null): OutputWrite['mode'] {
 }
 
 describe('the CLI still produces the golden install + capture trees', () => {
-  for (const target of ['claude-code', 'hermes', 'openclaw'] as const) {
+  for (const target of ['claude-code', 'hermes', 'openclaw', 'codex'] as const) {
     it(target, async () => {
       expect(await buildInstallFixture(target)).toEqual(committed(target));
     });
@@ -32,7 +32,7 @@ describe('the CLI still produces the golden install + capture trees', () => {
 });
 
 describe("the pure translate's writes, applied onto the seed, give the CLI tree", () => {
-  for (const target of ['claude-code', 'hermes', 'openclaw'] as const) {
+  for (const target of ['claude-code', 'hermes', 'openclaw', 'codex'] as const) {
     it(target, async () => {
       const fixture = committed(target);
       const root = await mkdtemp(join(tmpdir(), `uniqent-parity-${target}-`));

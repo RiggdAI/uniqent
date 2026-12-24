@@ -10,7 +10,7 @@ Part of **[Uniqent](https://github.com/RiggdAI/uniqent)** — _any brain, any ag
 - **Built-in catalogs** — `MCP_CATALOG`, `SKILL_CATALOG`, and `CHANNEL_CATALOG` for curated servers and channels; `addMcpFromCatalog` / `addSkillFromCatalog` / `addChannelFromCatalog` on `Brain` for one-call wiring.
 - **Hub discovery** — `searchMcpHubs` / `searchSkillHubs` fan out across the MCP Registry, GitHub, and any JSON-index hub, with per-source error isolation; `defaultMcpSources` / `defaultSkillSources` assemble the standard source list.
 - **Memory tooling** — `parseMemoryMarkdown` splits markdown into structured `ImportedMemoryItem`s, extracting Obsidian-style `[[entities]]` and `#tags`; `memoryGraph` builds a force-directed knowledge graph; `importVault` ingests an entire second-brain vault folder (SOUL.md → persona, USER.md → profile, notes → memory).
-- **Featured brains & framework detection** — `featuredBrains()` / `findFeatured(name)` expose the curated example catalog; `detectTarget({ cwd, home })` probes the machine for a known agent framework (Claude Code, OpenClaw, Hermes).
+- **Featured brains & framework detection** — `featuredBrains()` / `findFeatured(name)` expose the curated example catalog; `detectTarget({ cwd, home })` probes the machine for a known agent framework (Claude Code, OpenClaw, Hermes, Codex).
 
 This is the shared core that both **Uniqent Studio** and **[@uniqent/cli](https://www.npmjs.com/package/@uniqent/cli)** are built on.
 

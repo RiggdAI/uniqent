@@ -380,6 +380,7 @@ pub struct HomeEnv {
     pub home: PathBuf,
     pub hermes_home: Option<PathBuf>,
     pub openclaw_state_dir: Option<PathBuf>,
+    pub codex_home: Option<PathBuf>,
 }
 
 impl HomeEnv {
@@ -398,6 +399,7 @@ impl HomeEnv {
             home,
             hermes_home: env_path("HERMES_HOME"),
             openclaw_state_dir: env_path("OPENCLAW_STATE_DIR"),
+            codex_home: env_path("CODEX_HOME"),
         })
     }
 }
@@ -408,7 +410,8 @@ fn env_path(name: &str) -> Option<PathBuf> {
         .map(PathBuf::from)
 }
 
-/// ("hermes", $HERMES_HOME or ~/.hermes), ("openclaw", $OPENCLAW_STATE_DIR or ~/.openclaw) — cli/src/targets.ts defaultRoot rules.
+/// ("hermes", $HERMES_HOME or ~/.hermes), ("openclaw", $OPENCLAW_STATE_DIR or ~/.openclaw),
+/// ("codex", $CODEX_HOME or ~/.codex) — cli/src/targets.ts defaultRoot rules.
 pub fn framework_homes(env: &HomeEnv) -> Vec<(&'static str, PathBuf)> {
     vec![
         (
@@ -422,6 +425,12 @@ pub fn framework_homes(env: &HomeEnv) -> Vec<(&'static str, PathBuf)> {
             env.openclaw_state_dir
                 .clone()
                 .unwrap_or_else(|| env.home.join(".openclaw")),
+        ),
+        (
+            "codex",
+            env.codex_home
+                .clone()
+                .unwrap_or_else(|| env.home.join(".codex")),
         ),
     ]
 }
@@ -514,7 +523,7 @@ pub fn safe_home(id: &str, path: &Path, home: &Path) -> Result<PathBuf, String> 
     if contains_home(&canonical, home)? {
         return Err(format!(
             "the {id} folder {} contains your home folder, so Studio will not use it; point \
-             HERMES_HOME / OPENCLAW_STATE_DIR (or the symlink) at a folder of its own",
+             HERMES_HOME / OPENCLAW_STATE_DIR / CODEX_HOME (or the symlink) at a folder of its own",
             path.display()
         ));
     }

@@ -46,7 +46,7 @@ fn snapshot(root: &Path) -> BTreeMap<String, (String, bool)> {
 
 #[test]
 fn studio_path_writes_the_cli_tree_for_every_target() {
-    for target in ["claude-code", "hermes", "openclaw"] {
+    for target in ["claude-code", "hermes", "openclaw", "codex"] {
         let fx = fixture(target);
         let d = tempfile::tempdir().unwrap();
         for (path, text) in fx["seed"].as_object().unwrap() {

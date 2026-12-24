@@ -254,6 +254,7 @@ fn only_granted_folders_and_framework_homes_are_allowed_roots() {
         home: home.path().into(),
         hermes_home: None,
         openclaw_state_dir: None,
+        codex_home: None,
     };
     let granted = vec![picked.path().canonicalize().unwrap()];
     // A framework home that does not exist yet is allowed (first install creates it).
@@ -265,6 +266,12 @@ fn only_granted_folders_and_framework_homes_are_allowed_roots() {
     .is_ok());
     assert!(allowed_root(
         home.path().join(".openclaw/workspace").to_str().unwrap(),
+        &granted,
+        &env
+    )
+    .is_ok());
+    assert!(allowed_root(
+        home.path().join(".codex/skills").to_str().unwrap(),
         &granted,
         &env
     )
@@ -333,6 +340,7 @@ fn env_with(home: &std::path::Path, hermes: Option<&str>, openclaw: Option<&str>
         home: home.into(),
         hermes_home: hermes.map(Into::into),
         openclaw_state_dir: openclaw.map(Into::into),
+        codex_home: None,
     }
 }
 

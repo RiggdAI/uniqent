@@ -28,6 +28,7 @@
     "@tiptap/react": "^3.31.3",
     "@tiptap/starter-kit": "^3.31.3",
     "@uniqent/adapter-claude-code": "workspace:^",
+    "@uniqent/adapter-codex": "workspace:^",
     "@uniqent/adapter-hermes": "workspace:^",
     "@uniqent/adapter-openclaw": "workspace:^",
     "@uniqent/adapter-sdk": "workspace:^",

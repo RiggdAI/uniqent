@@ -90,6 +90,11 @@ async function detectHome(input: DetectInput): Promise<TargetGuess[]> {
       id: 'hermes',
       configRoot: await activeHermesHome(join(input.home, '.hermes')),
     });
+  // Codex: an explicit CODEX_HOME, else the ~/.codex dir.
+  const codexDir = input.env.CODEX_HOME;
+  if (codexDir) found.push({ id: 'codex', configRoot: codexDir });
+  else if (await exists(join(input.home, '.codex')))
+    found.push({ id: 'codex', configRoot: join(input.home, '.codex') });
   return found;
 }
 
@@ -101,9 +106,9 @@ function pickOne(where: string, found: TargetGuess[]): TargetGuess | null {
 /**
  * Probe the machine for a known agent framework. Project-level markers in `cwd` win
  * (`.claude`/`.mcp.json` → claude-code, `openclaw.json` → openclaw, `config.yaml`+`SOUL.md` →
- * hermes; all install into cwd). Otherwise the user-level install decides:
+ * hermes, `installation_id` → codex; all install into cwd). Otherwise the user-level install decides:
  * `~/.claude` (installs into cwd), `$OPENCLAW_STATE_DIR` or `~/.openclaw/openclaw.json`,
- * `$HERMES_HOME` or `~/.hermes`. Throws AmbiguousTargetError when more than one framework is
+ * `$HERMES_HOME` or `~/.hermes`, `$CODEX_HOME` or `~/.codex`. Throws AmbiguousTargetError when more than one framework is
  * found at the deciding level. Returns null if none is found (caller defaults to claude-code in
  * cwd and says so).
  */

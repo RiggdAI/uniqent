@@ -23,6 +23,7 @@ import { describeMcpServers, type TargetId } from '@uniqent/builder/brain';
 import { claudeCodePure } from '@uniqent/adapter-claude-code/pure';
 import { hermesPure } from '@uniqent/adapter-hermes/pure';
 import { openClawPure } from '@uniqent/adapter-openclaw/pure';
+import { codexPure } from '@uniqent/adapter-codex/pure';
 import { fromBase64, toBase64 } from './bytes';
 import { call, frameworkHomes } from './native';
 
@@ -30,6 +31,7 @@ export const PURE_ADAPTERS: Record<TargetId, PureAdapter> = {
   'claude-code': claudeCodePure,
   hermes: hermesPure,
   openclaw: openClawPure,
+  codex: codexPure,
 };
 
 /** One file across the IPC boundary (Rust `ReadFile` / `BundleFile`). */

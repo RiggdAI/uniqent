@@ -29,7 +29,7 @@ fn opens_the_signed_golden_fixture_and_refuses_a_tampered_copy() {
 
 #[test]
 fn capture_round_trip_loads_every_captured_component() {
-    for target in ["claude-code", "hermes", "openclaw"] {
+    for target in ["claude-code", "hermes", "openclaw", "codex"] {
         let bundle = captured_bundle(target);
         let (s, dropped) = Session::load_bundle(&bundle).unwrap();
         let m = &s.state()["manifest"];
