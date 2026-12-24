@@ -3,14 +3,15 @@ import type { Bundle } from '@uniqent/core/pure';
 import { Brain } from '@uniqent/builder/brain';
 import {
   joinPath,
+  readManagedSection,
   readText,
   skillFolderFind,
   skillSupportFiles,
+  stripManagedSection,
   type InputRequest,
   type ReadFiles,
   type TargetContext,
 } from '@uniqent/adapter-sdk/pure';
-import { readManagedSection, stripManagedSection } from './agents-md.js';
 import { McpConfigParseError, parseMcpJson } from './mcp.js';
 import { AGENTS_MD, CLAUDE_MD, MCP_JSON, SKILLS_DIR } from './translate.js';
 

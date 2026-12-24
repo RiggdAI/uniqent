@@ -14,5 +14,9 @@ export const claudeCodePure: PureAdapter = {
 };
 export { McpConfigParseError, MissingCredentialError, toClaudeMcpEntry } from './mcp.js';
 export { SkillPluginError } from './translate.js';
-export { CredentialScopeError } from '@uniqent/adapter-sdk/pure';
-export { ManagedSectionError, MANAGED_BEGIN, MANAGED_END } from './agents-md.js';
+export {
+  CredentialScopeError,
+  ManagedSectionError,
+  MANAGED_BEGIN,
+  MANAGED_END,
+} from '@uniqent/adapter-sdk/pure';

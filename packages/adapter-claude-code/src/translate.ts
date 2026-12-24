@@ -3,11 +3,14 @@ import type { McpServer } from '@uniqent/spec';
 import {
   assertNoEnvReferences,
   confineRelative,
+  describeAgentsBody,
   joinPath,
   OWNER_ONLY,
   readText,
+  renderAgentsBody,
   requiredCredentialRefs,
   sameBytes,
+  upsertManagedSection,
   type FileRef,
   type InputRequest,
   type InstallPlan,
@@ -19,7 +22,6 @@ import {
   type TargetContext,
   type Translation,
 } from '@uniqent/adapter-sdk/pure';
-import { describeAgentsBody, renderAgentsBody, upsertManagedSection } from './agents-md.js';
 import {
   mcpEntryShape,
   parseMcpJson,
