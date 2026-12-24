@@ -7,7 +7,6 @@ import {
   joinPath,
   OWNER_ONLY,
   readText,
-  requiredCredentialRefs,
   sameBytes,
   shellQuote,
   type FileRef,
@@ -27,6 +26,7 @@ import {
   mapChannels,
   mcpCredentialRefs,
   mergeConfig,
+  neededCredentialRefs,
   objectAt,
   parseConfig,
   serializeConfig,
@@ -337,7 +337,7 @@ function draftInstall(bundle: Bundle, read: ReadFiles, ctx: TargetContext): Draf
     lossiness,
     mcpRegistrations: servers.map((s) => s.id),
     channelRegistrations,
-    credentialRefs: requiredCredentialRefs(bundle, ['mcp', 'channel']),
+    credentialRefs: neededCredentialRefs(bundle),
     referencedRefs: [
       ...new Set([
         ...servers.flatMap(mcpCredentialRefs),

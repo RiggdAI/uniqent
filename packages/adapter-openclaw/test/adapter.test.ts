@@ -386,6 +386,18 @@ describe('openClawAdapter', () => {
     expect(plan.channelRegistrations).toEqual(['telegram']);
   });
 
+  it('asks only for channel credentials OpenClaw can use', async () => {
+    const root = tmp();
+    const brain = makeBrain();
+    brain.addChannelFromCatalog('whatsapp'); // pairs by QR code, so its token has no use
+    brain.addChannelFromCatalog('slack'); // set up by hand, from the token stored in .env
+    const plan = await openClawAdapter.plan(brain.toBundle(), { root });
+    rmSync(root, { recursive: true, force: true });
+    expect(plan.requiresCredentials).not.toContain('whatsapp_token');
+    expect(plan.requiresCredentials).toContain('slack_bot_token');
+    expect(plan.lossiness.map((l) => l.component)).toContain('channel:whatsapp');
+  });
+
   it('passes the conformance harness (idempotent, no secrets, no silent loss)', async () => {
     const root = tmp();
     try {

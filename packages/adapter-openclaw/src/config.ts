@@ -1,4 +1,5 @@
 import JSON5 from 'json5';
+import type { Bundle } from '@uniqent/core/pure';
 import type { Channel, ChannelKind, McpServer } from '@uniqent/spec';
 import { credentialRefsIn, envName, toEnvRefs } from './env.js';
 
@@ -190,6 +191,22 @@ export function mcpCredentialRefs(server: McpServer): string[] {
   return [...new Set(refs)];
 }
 
+/** Credentials the install asks for and stores: every one an MCP server or a usable channel consumes. */
+export function neededCredentialRefs(bundle: Bundle): string[] {
+  const unused = new Set(
+    bundle
+      .channels()
+      .filter((c) => TOKENLESS_KINDS.includes(c.kind))
+      .map((c) => `channel:${c.id}`),
+  );
+  return bundle
+    .manifest()
+    .credentials.filter((c) =>
+      c.consumedBy.some((x) => /^(mcp|channel):/.test(x) && !unused.has(x)),
+    )
+    .map((c) => c.ref);
+}
+
 type MappedKind = 'telegram' | 'discord';
 
 /** The channels.<kind> field that holds the bot token, for kinds Uniqent can map. */
@@ -207,6 +224,9 @@ const CHANNEL_UNMAPPED_REASON: Record<Exclude<ChannelKind, MappedKind>, string> 
   email: 'OpenClaw has no built-in email channel',
   webhook: 'OpenClaw has no generic webhook channel (see hooks.* for inbound webhooks)',
 };
+
+/** Kinds with nothing in OpenClaw a bundle's token could be used for, even when set up by hand. */
+const TOKENLESS_KINDS: readonly ChannelKind[] = ['whatsapp', 'email', 'webhook'];
 
 function isMappedKind(kind: ChannelKind): kind is MappedKind {
   return kind === 'telegram' || kind === 'discord';
