@@ -30,12 +30,13 @@ npx @uniqent/cli install my-brain.uniqent --target claude-code --root .
 ## Usage (programmatic)
 
 ```typescript
+import { readFile } from 'node:fs/promises';
 import { claudeCodeAdapter } from '@uniqent/adapter-claude-code';
-import { readBundle } from '@uniqent/core';
+import { unpack } from '@uniqent/core';
 import type { ResolvedCredentials } from '@uniqent/adapter-sdk';
 
 // Load a signed .uniqent bundle
-const bundle = await readBundle('./my-brain.uniqent');
+const bundle = await unpack(await readFile('./my-brain.uniqent'));
 
 // 1. Plan — inspect what will be written and what credentials are needed
 const plan = await claudeCodeAdapter.plan(bundle, { root: '/path/to/project' });
@@ -57,13 +58,14 @@ console.log('Notes:', result.notes);
 ### Export (capture an existing Claude Code setup)
 
 ```typescript
+import { writeFile } from 'node:fs/promises';
 import { claudeCodeAdapter } from '@uniqent/adapter-claude-code';
-import { packBundle } from '@uniqent/core';
+import { pack } from '@uniqent/core';
 
 // Reverse-translate a Claude Code project back into a portable .uniqent bundle.
 // Credential values are scrubbed — only the requirement refs are captured.
 const bundle = await claudeCodeAdapter.export({ root: '/path/to/project' });
-await packBundle(bundle, './captured-brain.uniqent');
+await writeFile('./captured-brain.uniqent', await pack(bundle));
 ```
 
 ## What gets written
