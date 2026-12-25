@@ -32,13 +32,14 @@ npx @uniqent/cli install my-brain.uniqent --target openclaw --root ~/.openclaw
 ## Usage (programmatic)
 
 ```ts
-import { readBundle } from '@uniqent/core';
+import { readFile } from 'node:fs/promises';
+import { unpack } from '@uniqent/core';
 import { openClawAdapter } from '@uniqent/adapter-openclaw';
 
 const root = `${process.env.HOME}/.openclaw`; // the OpenClaw state dir
 
 // 1. Load the bundle
-const bundle = await readBundle('my-brain.uniqent');
+const bundle = await unpack(await readFile('my-brain.uniqent'));
 
 // 2. Plan — inspect what will be written and what credentials are required
 const plan = await openClawAdapter.plan(bundle, { root });
@@ -81,11 +82,12 @@ plain JSON and the plan reports that comments are not preserved.
 `openClawAdapter.export({ root })` captures an existing OpenClaw setup back into a canonical `Bundle` — `mcp.servers` and Telegram/Discord channels from `openclaw.json` (credentials become requirements; values are never captured), plus the workspace's `SOUL.md`/`IDENTITY.md`, `AGENTS.md`, `USER.md`, `MEMORY.md` and `skills/` — so you can re-pack and share it as a `.uniqent` file.
 
 ```ts
-import { packBundle } from '@uniqent/core';
+import { writeFile } from 'node:fs/promises';
+import { pack } from '@uniqent/core';
 import { openClawAdapter } from '@uniqent/adapter-openclaw';
 
 const bundle = await openClawAdapter.export({ root: `${process.env.HOME}/.openclaw` });
-await packBundle(bundle, 'my-brain.uniqent');
+await writeFile('my-brain.uniqent', await pack(bundle));
 ```
 
 ## License

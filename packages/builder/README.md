@@ -55,8 +55,8 @@ if (!result.ok) {
 import { detectTarget } from '@uniqent/builder';
 import os from 'node:os';
 
-const guess = await detectTarget({ cwd: process.cwd(), home: os.homedir() });
-// guess?.id === 'claude-code' | 'openclaw' | 'hermes' | null
+const guess = await detectTarget({ cwd: process.cwd(), home: os.homedir(), env: process.env });
+// guess?.id === 'claude-code' | 'openclaw' | 'hermes' | 'codex' | null
 ```
 
 ### Browse hub discovery
@@ -64,7 +64,8 @@ const guess = await detectTarget({ cwd: process.cwd(), home: os.homedir() });
 ```typescript
 import { searchMcpHubs, defaultMcpSources } from '@uniqent/builder';
 
-const { results, errors } = await searchMcpHubs('github', defaultMcpSources());
+const sources = defaultMcpSources({ fetch, jsonIndexUrls: [] });
+const { results, errors } = await searchMcpHubs('github', sources);
 for (const r of results) {
   console.log(r.entry.name, r.popularity);
 }

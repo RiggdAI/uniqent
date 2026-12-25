@@ -40,11 +40,12 @@ npx @uniqent/cli install my-brain.uniqent --target hermes --root ~/.hermes
 ## Usage (programmatic)
 
 ```ts
-import { readBundle } from '@uniqent/core';
+import { readFile } from 'node:fs/promises';
+import { unpack } from '@uniqent/core';
 import { hermesAdapter } from '@uniqent/adapter-hermes';
 
 // 1. Load the bundle
-const bundle = await readBundle('./my-brain.uniqent');
+const bundle = await unpack(await readFile('./my-brain.uniqent'));
 
 // 2. Plan the install — inspect lossiness before writing anything
 const plan = await hermesAdapter.plan(bundle, { root: `${process.env.HOME}/.hermes` });
