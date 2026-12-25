@@ -77,11 +77,12 @@ const myAdapter: Adapter = {
 ### Running the conformance harness
 
 ```ts
+import { readFile } from 'node:fs/promises';
 import { runConformance } from '@uniqent/adapter-sdk';
 import { myAdapter } from './my-adapter.js';
-import { loadBundle } from '@uniqent/core';
+import { unpack } from '@uniqent/core';
 
-const bundle = await loadBundle('./test/fixtures/sample.uniqent');
+const bundle = await unpack(await readFile('./test/fixtures/sample.uniqent'));
 const result = await runConformance(myAdapter, bundle, '/tmp/sandbox');
 
 for (const check of result.checks) {
