@@ -1,0 +1,91 @@
+{
+  "target": "codex",
+  "seed": {
+    "config.toml": "# keep this comment\nmodel = \"some-model\"\n",
+    ".env": "EXISTING=1\n",
+    "AGENTS.md": "# My agents\n\nUser-written text.\n"
+  },
+  "credentials": {
+    "github_pat": "test-github_pat",
+    "telegram_bot_token": "test-telegram_bot_token"
+  },
+  "tree": {
+    ".env": {
+      "bytesBase64": "RVhJU1RJTkc9MQpHSVRIVUJfUEFUPXRlc3QtZ2l0aHViX3BhdAo=",
+      "ownerOnly": true
+    },
+    "AGENTS.md": {
+      "bytesBase64": "IyBNeSBhZ2VudHMKClVzZXItd3JpdHRlbiB0ZXh0LgoKPCEtLSB1bmlxZW50OmJlZ2luIC0tPgojIFBlcnNvbmEKCkEgcHJlY2lzZSwgZnJpZW5kbHkgYXNzaXN0YW50LgoKIyMgUG9saWNpZXMKCiMgUG9saWNpZXMKCk5ldmVyIGd1ZXNzLgoKIyMgUHJvZmlsZQoKLSBuYW1lOiBBZGEKLSByb2xlOiBMZWFkCgojIyBNZW1vcnkKCi0gUHJlZmVycyBUeXBlU2NyaXB0Ci0gRGVwbG95cyBvbiBGcmlkYXlzCi0gTGlrZXMgdGVyc2UgYW5zd2Vycwo8IS0tIHVuaXFlbnQ6ZW5kIC0tPgo=",
+      "ownerOnly": false
+    },
+    "config.toml": {
+      "bytesBase64": "IyBrZWVwIHRoaXMgY29tbWVudAptb2RlbCA9ICJzb21lLW1vZGVsIgoKW21jcF9zZXJ2ZXJzLmdpdGh1Yl0KdXJsID0gImh0dHBzOi8vYXBpLmdpdGh1YmNvcGlsb3QuY29tL21jcC8iCmJlYXJlcl90b2tlbl9lbnZfdmFyID0gIkdJVEhVQl9QQVQiCg==",
+      "ownerOnly": false
+    },
+    "skills/triage/SKILL.md": {
+      "bytesBase64": "LS0tCm5hbWU6IHRyaWFnZQpkZXNjcmlwdGlvbjogVHJpYWdlIGluY29taW5nIGlzc3VlcwotLS0KVHJpYWdlIGlzc3Vlcy4K",
+      "ownerOnly": false
+    },
+    "skills/triage/assets/logo.bin": {
+      "bytesBase64": "AP8BgA==",
+      "ownerOnly": false
+    }
+  },
+  "inputs": {
+    "files": [
+      "AGENTS.md",
+      "AGENTS.override.md",
+      "config.toml",
+      ".env",
+      "skills/triage/SKILL.md",
+      "skills/triage/assets/logo.bin"
+    ],
+    "finds": [
+      {
+        "dir": "skills",
+        "fileName": "SKILL.md",
+        "skipDirs": [],
+        "symlinks": "skip"
+      }
+    ],
+    "read": {
+      ".env": "RVhJU1RJTkc9MQo=",
+      "AGENTS.md": "IyBNeSBhZ2VudHMKClVzZXItd3JpdHRlbiB0ZXh0Lgo=",
+      "config.toml": "IyBrZWVwIHRoaXMgY29tbWVudAptb2RlbCA9ICJzb21lLW1vZGVsIgo="
+    }
+  },
+  "writes": [
+    {
+      "path": "skills/triage/SKILL.md",
+      "bytesBase64": "LS0tCm5hbWU6IHRyaWFnZQpkZXNjcmlwdGlvbjogVHJpYWdlIGluY29taW5nIGlzc3VlcwotLS0KVHJpYWdlIGlzc3Vlcy4K",
+      "mode": null
+    },
+    {
+      "path": "skills/triage/assets/logo.bin",
+      "bytesBase64": "AP8BgA==",
+      "mode": null
+    },
+    {
+      "path": "AGENTS.md",
+      "bytesBase64": "IyBNeSBhZ2VudHMKClVzZXItd3JpdHRlbiB0ZXh0LgoKPCEtLSB1bmlxZW50OmJlZ2luIC0tPgojIFBlcnNvbmEKCkEgcHJlY2lzZSwgZnJpZW5kbHkgYXNzaXN0YW50LgoKIyMgUG9saWNpZXMKCiMgUG9saWNpZXMKCk5ldmVyIGd1ZXNzLgoKIyMgUHJvZmlsZQoKLSBuYW1lOiBBZGEKLSByb2xlOiBMZWFkCgojIyBNZW1vcnkKCi0gUHJlZmVycyBUeXBlU2NyaXB0Ci0gRGVwbG95cyBvbiBGcmlkYXlzCi0gTGlrZXMgdGVyc2UgYW5zd2Vycwo8IS0tIHVuaXFlbnQ6ZW5kIC0tPgo=",
+      "mode": null
+    },
+    {
+      "path": "config.toml",
+      "bytesBase64": "IyBrZWVwIHRoaXMgY29tbWVudAptb2RlbCA9ICJzb21lLW1vZGVsIgoKW21jcF9zZXJ2ZXJzLmdpdGh1Yl0KdXJsID0gImh0dHBzOi8vYXBpLmdpdGh1YmNvcGlsb3QuY29tL21jcC8iCmJlYXJlcl90b2tlbl9lbnZfdmFyID0gIkdJVEhVQl9QQVQiCg==",
+      "mode": null
+    },
+    {
+      "path": ".env",
+      "bytesBase64": "RVhJU1RJTkc9MQpHSVRIVUJfUEFUPXRlc3QtZ2l0aHViX3BhdAo=",
+      "mode": 384
+    }
+  ],
+  "captured": {
+    "identity/persona.md": "IyBNeSBhZ2VudHMKClVzZXItd3JpdHRlbiB0ZXh0LgoKIyBQZXJzb25hCgpBIHByZWNpc2UsIGZyaWVuZGx5IGFzc2lzdGFudC4KCiMjIFBvbGljaWVzCgojIFBvbGljaWVzCgpOZXZlciBndWVzcy4KCiMjIFByb2ZpbGUKCi0gbmFtZTogQWRhCi0gcm9sZTogTGVhZAoKIyMgTWVtb3J5CgotIFByZWZlcnMgVHlwZVNjcmlwdAotIERlcGxveXMgb24gRnJpZGF5cwotIExpa2VzIHRlcnNlIGFuc3dlcnMK",
+    "mcp/servers.json": "ewogICJzZXJ2ZXJzIjogWwogICAgewogICAgICAiaWQiOiAiZ2l0aHViIiwKICAgICAgInRyYW5zcG9ydCI6ICJzdHJlYW1hYmxlLWh0dHAiLAogICAgICAidXJsIjogImh0dHBzOi8vYXBpLmdpdGh1YmNvcGlsb3QuY29tL21jcC8iLAogICAgICAiYXV0aCI6IHsKICAgICAgICAidHlwZSI6ICJiZWFyZXIiLAogICAgICAgICJjcmVkZW50aWFsUmVmIjogImdpdGh1Yl9wYXQiCiAgICAgIH0sCiAgICAgICJ0b29scyI6IHsKICAgICAgICAiaW5jbHVkZSI6ICJhbGwiCiAgICAgIH0KICAgIH0KICBdCn0=",
+    "skills/triage/SKILL.md": "LS0tCm5hbWU6IHRyaWFnZQpkZXNjcmlwdGlvbjogVHJpYWdlIGluY29taW5nIGlzc3VlcwotLS0KVHJpYWdlIGlzc3Vlcy4K",
+    "skills/triage/assets/logo.bin": "AP8BgA==",
+    "uniqent.json": "ewogICJzcGVjVmVyc2lvbiI6ICIwLjEiLAogICJuYW1lIjogImNhcHR1cmVkLWNvZGV4LWFnZW50IiwKICAiZGlzcGxheU5hbWUiOiAiQ2FwdHVyZWQgQ29kZXggQWdlbnQiLAogICJ2ZXJzaW9uIjogIjAuMS4wIiwKICAiZGVzY3JpcHRpb24iOiAiQ2FwdHVyZWQgZnJvbSBhIENvZGV4IHNldHVwLiIsCiAgImF1dGhvciI6IHsKICAgICJuYW1lIjogInVua25vd24iCiAgfSwKICAibGljZW5zZSI6ICJDQzAtMS4wIiwKICAidGFncyI6IFtdLAogICJjb21wb25lbnRzIjogewogICAgImlkZW50aXR5IjogdHJ1ZSwKICAgICJtZW1vcnkiOiB7CiAgICAgICJmYWN0cyI6IDAsCiAgICAgICJlcGlzb2RpYyI6IDAsCiAgICAgICJoYXNQcm9maWxlIjogZmFsc2UKICAgIH0sCiAgICAic2tpbGxzIjogWwogICAgICAidHJpYWdlIgogICAgXSwKICAgICJtY3AiOiBbCiAgICAgICJnaXRodWIiCiAgICBdLAogICAgInRvb2xzIjogW10sCiAgICAidGFza3MiOiBbXSwKICAgICJjaGFubmVscyI6IFtdCiAgfSwKICAiY3JlZGVudGlhbHMiOiBbCiAgICB7CiAgICAgICJyZWYiOiAiZ2l0aHViX3BhdCIsCiAgICAgICJsYWJlbCI6ICJnaXRodWIgYmVhcmVyIHRva2VuIiwKICAgICAgInR5cGUiOiAiYmVhcmVyIiwKICAgICAgImNvbnN1bWVkQnkiOiBbCiAgICAgICAgIm1jcDpnaXRodWIiCiAgICAgIF0sCiAgICAgICJyZXF1aXJlZCI6IHRydWUsCiAgICAgICJoZWxwIjogIlJlLXN1cHBsaWVkIGxvY2FsbHkgYXQgaW5zdGFsbDsgY2FwdHVyZWQgZnJvbSBDb2RleCBjb25maWcudG9tbCB3aXRob3V0IGl0cyB2YWx1ZS4iCiAgICB9CiAgXSwKICAicGVybWlzc2lvbnMiOiB7CiAgICAiZmlsZXN5c3RlbSI6IHsKICAgICAgInJlYWQiOiBbXSwKICAgICAgIndyaXRlIjogW10KICAgIH0sCiAgICAibmV0d29yayI6IHsKICAgICAgImVuZHBvaW50cyI6IFsKICAgICAgICAiYXBpLmdpdGh1YmNvcGlsb3QuY29tIgogICAgICBdCiAgICB9LAogICAgImF1dG9ub215IjogInN1Z2dlc3QiLAogICAgInNwYXduc1Byb2Nlc3NlcyI6IGZhbHNlCiAgfSwKICAiY29tcGF0aWJpbGl0eSI6IHsKICAgICJ0YXJnZXRzIjogW10KICB9Cn0="
+  }
+}

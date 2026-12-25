@@ -112,6 +112,16 @@ describe('detectTarget', () => {
     });
   });
 
+  it('detects codex from ~/.codex, $CODEX_HOME, or a folder Codex has run in', async () => {
+    await mkdir(join(home, '.codex'));
+    const target = await detectTarget({ cwd, home, env: {} });
+    expect(target).toEqual({ id: 'codex', configRoot: join(home, '.codex') });
+    const moved = await detectTarget({ cwd, home, env: { CODEX_HOME: '/tmp/cx' } });
+    expect(moved).toEqual({ id: 'codex', configRoot: '/tmp/cx' });
+    await writeFile(join(cwd, 'installation_id'), 'x');
+    expect(await detectTarget({ cwd, home, env: {} })).toEqual({ id: 'codex', configRoot: cwd });
+  });
+
   it('throws AmbiguousTargetError listing candidates when several user-level installs exist', async () => {
     await mkdir(join(home, '.claude'));
     await mkdir(join(home, '.hermes'));

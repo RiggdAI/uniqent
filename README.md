@@ -10,7 +10,7 @@
 
 **Any brain, any agent.** Package an AI agent's whole brain once — persona, MCP stack, skills,
 memory, config — into one open, signed `.uniqent` file, and install it into whatever framework you
-run (Claude Code, Hermes, OpenClaw) in **one command**.
+run (Claude Code, Codex, Hermes, OpenClaw) in **one command**.
 
 > Think **n8n, but for whole agents**: a visual builder to assemble the thing, and a portable
 > artifact you can install anywhere. Uniqent is the builder + packager + translator + installer — it
@@ -60,7 +60,7 @@ the brain into that framework's native layout and asks only for the recipient's 
 - 📥 **Bring what you have** — `uniqent export` captures a running agent; `uniqent import-vault`
   turns an Obsidian / "second-brain" vault into a brain (`SOUL.md` → persona, `USER.md` → profile,
   `MEMORY.md` + notes → memory, `[[wikilinks]]`/`#tags` preserved).
-- 🔁 **Install anywhere** — the same bundle installs into Claude Code, Hermes, or OpenClaw; the
+- 🔁 **Install anywhere** — the same bundle installs into Claude Code, Codex, Hermes, or OpenClaw; the
   adapter translates it and resolves your credentials locally.
 
 ---
@@ -103,12 +103,13 @@ What makes it defensible — four things `.dotagents`-style sharing lacks:
 
 ### Install into any agent
 
-| Framework               | How the brain lands                                                                                                          | Status  |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------- |
-| **Claude Code**         | skills → `.claude/skills`, persona+memory → `AGENTS.md`, MCP → `.mcp.json`                                                   | ✅ v1   |
-| **Hermes**              | into `$HERMES_HOME`: persona → `SOUL.md`, **bounded** memory (prioritized + trimmed, reported), MCP/channels → `config.yaml` | ✅ v1   |
-| **OpenClaw**            | into the state dir: persona + memory + skills → `workspace/`, MCP/channels → `openclaw.json`                                 | ✅ v1   |
-| Codex · Cursor · Gemini | —                                                                                                                            | planned |
+| Framework       | How the brain lands                                                                                                          | Status  |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------- |
+| **Claude Code** | skills → `.claude/skills`, persona+memory → `AGENTS.md`, MCP → `.mcp.json`                                                   | ✅ v1   |
+| **Hermes**      | into `$HERMES_HOME`: persona → `SOUL.md`, **bounded** memory (prioritized + trimmed, reported), MCP/channels → `config.yaml` | ✅ v1   |
+| **OpenClaw**    | into the state dir: persona + memory + skills → `workspace/`, MCP/channels → `openclaw.json`                                 | ✅ v1   |
+| **Codex**       | into `$CODEX_HOME`: persona + memory → `AGENTS.md`, skills → `skills/`, MCP → `config.toml`                                  | ✅      |
+| Cursor · Gemini | —                                                                                                                            | planned |
 
 ---
 
@@ -218,12 +219,12 @@ pnpm --filter @uniqent/studio fixtures:ports # cross-language parity fixtures, a
   and a framework-agnostic engine to assemble a brain. ✅
 - **Studio** — local-first React canvas to build a brain and export a signed `.uniqent`. ✅
 - **Bring what you have** — `uniqent import-vault` + `uniqent export`. ✅
-- **Install** — three adapters (Claude Code, Hermes, OpenClaw) + the CLI + Studio's Install button;
+- **Install** — four adapters (Claude Code, Codex, Hermes, OpenClaw) + the CLI + Studio's Install button;
   the same signed `.uniqent` installs into all three. ✅
 - **Distribute** — `@uniqent/cli` on npm; example brains in `examples/`; a file-based registry;
   memory-pack publishing. ✅
 - **Next** — a hosted registry (accounts/web search) + a `uniqent://` web "Install" handoff;
-  Codex/Cursor/Gemini adapters.
+  Cursor/Gemini adapters.
 
 </details>
 

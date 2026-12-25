@@ -1,4 +1,4 @@
-export type TargetId = 'claude-code' | 'openclaw' | 'hermes';
+export type TargetId = 'claude-code' | 'openclaw' | 'hermes' | 'codex';
 
 export interface TargetGuess {
   id: TargetId;
@@ -13,6 +13,7 @@ export const PROJECT_MARKERS = [
   'openclaw.json',
   'config.yaml',
   'SOUL.md',
+  'installation_id',
 ] as const;
 
 export type ProjectMarker = (typeof PROJECT_MARKERS)[number];
@@ -26,6 +27,8 @@ export function projectTargets(dir: string, present: ReadonlySet<ProjectMarker>)
   // Hermes: a native HERMES_HOME layout (config.yaml + SOUL.md).
   if (present.has('config.yaml') && present.has('SOUL.md'))
     found.push({ id: 'hermes', configRoot: dir });
+  // Codex writes this file into its CODEX_HOME the first time it runs.
+  if (present.has('installation_id')) found.push({ id: 'codex', configRoot: dir });
   return found;
 }
 
@@ -37,5 +40,7 @@ export function nextStep(target: string, root: string): string {
     return `Start Hermes (\`hermes\`; use HERMES_HOME=${root} if that is not your default ~/.hermes). If lossiness lists dropped tasks, schedule them with the \`hermes cron create …\` commands shown there.`;
   if (target === 'openclaw')
     return `Restart the OpenClaw gateway so it loads the brain (use OPENCLAW_STATE_DIR=${root} if that is not your default ~/.openclaw).`;
+  if (target === 'codex')
+    return `Start a new Codex session (\`codex\`; use CODEX_HOME=${root} if that is not your default ~/.codex).`;
   throw new Error(`no next-step text for unknown target "${target}"`);
 }

@@ -2,7 +2,7 @@
 
 > The `uniqent` CLI — build, package, and install portable AI-agent brains (`.uniqent` bundles).
 
-Part of **[Uniqent](https://github.com/RiggdAI/uniqent)** — _any brain, any agent_: package an AI agent's whole brain (persona, MCP stack, skills, memory, config) into one open, signed `.uniqent` file and install it into whatever framework you run (Claude Code, Hermes, OpenClaw).
+Part of **[Uniqent](https://github.com/RiggdAI/uniqent)** — _any brain, any agent_: package an AI agent's whole brain (persona, MCP stack, skills, memory, config) into one open, signed `.uniqent` file and install it into whatever framework you run (Claude Code, Codex, Hermes, OpenClaw).
 
 ## Try it in one command
 
@@ -20,20 +20,20 @@ npm i -g @uniqent/cli      # or use: npx @uniqent/cli <command>
 
 ## Commands
 
-| Command                                | Description                                                                                                                                               |
-| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `try <brain>`                          | One-command install of a featured brain — auto-detects your agent framework and prints a suggested first prompt. Pass `--list` to browse featured brains. |
-| `install <file\|url\|slug>`            | Install a `.uniqent` bundle into a target framework directory. Accepts a local file, a raw HTTPS URL, or a registry slug.                                 |
-| `inspect <file\|url\|slug>`            | Print a bundle's identity, components, permissions, credential requirements, and signature status — without installing it.                                |
-| `validate <dir\|file>`                 | Validate a bundle directory or packed `.uniqent` file against the canonical schema and report errors.                                                     |
-| `pack <dir>`                           | Pack a canonical bundle directory into a `.uniqent` file; validates and secret-scans before writing.                                                      |
-| `search <query>`                       | Search a registry index (`--registry <url>` or `UNIQENT_REGISTRY`) and list matching bundles.                                                             |
-| `hub <mcp\|skills> <query>`            | Search MCP server hubs (MCP Registry) or skill hubs (GitHub) for servers and skills to add to a brain.                                                    |
-| `export`                               | Capture an existing framework setup (Claude Code, Hermes, or OpenClaw) back into a canonical `.uniqent` bundle, scrubbing secrets to credential refs.     |
-| `import-vault <dir>`                   | Capture an Obsidian / second-brain vault folder (markdown notes, `[[links]]`, `#tags`) into a `.uniqent` bundle (`--sign` / `--key <k>` to sign it).      |
-| `publish-memory <pack.json\|notes.md>` | Publish a memory pack to a hosted hub (default `uniqent.ai`). Accepts a structured `.json` pack or freeform markdown.                                     |
-| `keygen`                               | Generate an Ed25519 keypair for signing bundles. Writes a `uniqent.key.json` file — keep it out of git.                                                   |
-| `sign <file.uniqent>`                  | Sign a packed bundle with a keypair written by `keygen`.                                                                                                  |
+| Command                                | Description                                                                                                                                                  |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `try <brain>`                          | One-command install of a featured brain — auto-detects your agent framework and prints a suggested first prompt. Pass `--list` to browse featured brains.    |
+| `install <file\|url\|slug>`            | Install a `.uniqent` bundle into a target framework directory. Accepts a local file, a raw HTTPS URL, or a registry slug.                                    |
+| `inspect <file\|url\|slug>`            | Print a bundle's identity, components, permissions, credential requirements, and signature status — without installing it.                                   |
+| `validate <dir\|file>`                 | Validate a bundle directory or packed `.uniqent` file against the canonical schema and report errors.                                                        |
+| `pack <dir>`                           | Pack a canonical bundle directory into a `.uniqent` file; validates and secret-scans before writing.                                                         |
+| `search <query>`                       | Search a registry index (`--registry <url>` or `UNIQENT_REGISTRY`) and list matching bundles.                                                                |
+| `hub <mcp\|skills> <query>`            | Search MCP server hubs (MCP Registry) or skill hubs (GitHub) for servers and skills to add to a brain.                                                       |
+| `export`                               | Capture an existing framework setup (Claude Code, Codex, Hermes, or OpenClaw) back into a canonical `.uniqent` bundle, scrubbing secrets to credential refs. |
+| `import-vault <dir>`                   | Capture an Obsidian / second-brain vault folder (markdown notes, `[[links]]`, `#tags`) into a `.uniqent` bundle (`--sign` / `--key <k>` to sign it).         |
+| `publish-memory <pack.json\|notes.md>` | Publish a memory pack to a hosted hub (default `uniqent.ai`). Accepts a structured `.json` pack or freeform markdown.                                        |
+| `keygen`                               | Generate an Ed25519 keypair for signing bundles. Writes a `uniqent.key.json` file — keep it out of git.                                                      |
+| `sign <file.uniqent>`                  | Sign a packed bundle with a keypair written by `keygen`.                                                                                                     |
 
 ## Publishing (requires login)
 
@@ -62,7 +62,7 @@ bundles, and a name owned by another publisher returns a conflict.
 
 ```bash
 npx @uniqent/cli try research-analyst
-# auto-detects Claude Code / Hermes / OpenClaw, installs, prints a suggested prompt
+# auto-detects Claude Code / Codex / Hermes / OpenClaw, installs, prints a suggested prompt
 npx @uniqent/cli try --list
 # browse all featured brains
 ```

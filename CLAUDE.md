@@ -105,7 +105,7 @@ default).
 ## Current status
 
 **M3 (Studio) + M4 (install, two adapters) complete — cross-framework proven.** Packages: `spec`,
-`core`, `builder`, `adapter-sdk`, `adapter-claude-code`, `adapter-hermes`, `cli`; app: `studio`.
+`core`, `builder`, `adapter-sdk`, `adapter-claude-code`, `adapter-hermes`, `adapter-openclaw`, `adapter-codex`, `cli`; app: `studio`.
 
 - **Studio** (`apps/studio`) — local-first React+Vite app with an **n8n-style react-flow canvas**:
   agent core node wired to component nodes (persona/MCP/skill/memory/channel/flow) +
@@ -119,12 +119,12 @@ default).
   browser/server mode. Rust owns files/session/crypto, the web UI runs the
   CLI's pure logic via the `@uniqent/core/pure`, `@uniqent/builder/{hubs,memory}` entries (no Node APIs —
   enforced by lint + `packages/builder/test/pure-entries.test.ts`) with an injected `fetch`.
-  Studio also does **install-to-agent** (all three targets, auto-detected) and **capture**, plus
+  Studio also does **install-to-agent** (all four targets, auto-detected) and **capture**, plus
   Open/Save `.uniqent` and drag-and-drop. The adapters' pure cores (`@uniqent/adapter-*/pure`) are shared
   verbatim with the CLI; Rust does all file I/O. Install shows a "Review changes" step (plan, full
   lossiness, credential-dependent notes) and confirm installs only what was reviewed (refuses with
   "review again" if the brain or target files changed). Capture scrubs episodic/personal memory by
-  default and REFUSES (error naming the path) symlinked entries inside skill dirs for all three targets,
+  default and REFUSES (error naming the path) symlinked entries inside skill dirs for all four targets,
   CLI included; dot-named entries are skipped. A captured skill keeps its whole folder (scripts,
   references, binaries). Byte-identical install trees are pinned by
   `apps/studio/fixtures/install/*.json` (regenerate: `pnpm --filter @uniqent/studio fixtures:install`).
@@ -166,7 +166,15 @@ default).
   `agents.defaults.workspace`, else `<root>/workspace`; several agents with no default is an error) in
   managed sections; tasks → lossiness. All **three v1 adapters**
   install the same signed `.uniqent` end to end (verified via the CLI). Studio's in-app **Install**
-  button and the `uniqent install --target <claude-code|hermes|openclaw>` CLI both drive them.
+  button and the `uniqent install --target <claude-code|hermes|openclaw|codex>` CLI both drive them.
+
+- **Codex** — `@uniqent/adapter-codex` (`--root` = `$CODEX_HOME`, default `~/.codex`; layout verified against the
+  openai/codex source and Codex 0.180.0): persona/policies/profile/memory→a managed section of `AGENTS.md`
+  (of `AGENTS.override.md` when that is not blank, since Codex then ignores the other), skills→`skills/`,
+  MCP→merged into `config.toml` (comments kept; the result is parsed back and compared). Codex expands no
+  variables in `config.toml`, so credentials in env/args/url are written there (0600); bearer/header tokens go to
+  `.env` (0600) and are referenced by name. SSE servers, channels and tasks → lossiness. `~/.agents/skills` is
+  not captured.
 
 **Wow first-run** — `npx @uniqent/cli try <brain>` auto-detects the running framework (filesystem probe in `packages/builder/src/detect.ts`) and one-command-installs a featured, signed, creds-free brain (the enriched `research-analyst`), ending with the manifest's `suggestedPrompts`. Featured bundles are packed+signed into `packages/cli/featured/` at build (`build:featured`); `uniqent try` reuses the shared `runInstall` pipeline in `packages/cli/src/run.ts`. Manifest gained optional `suggestedPrompts`.
 
@@ -199,7 +207,7 @@ filters it and `install <slug>` resolves slug→url→install. Three example bra
 **Left for v1: a hosted registry service (accounts/upload/web search UI) + the
 `uniqent://install?bundle=<url>` OS protocol handler / web "Install" button (M6b).** Both need
 infra/OS-registration decisions; the file-based registry + raw-URL install already satisfy the
-"installable with zero hosted dependency" principle. Codex/Cursor/Gemini adapters are post-v1.
+"installable with zero hosted dependency" principle. Cursor/Gemini adapters are post-v1.
 When a milestone's acceptance criteria in `docs/BUILD_PLAN.md` pass, update this status line and
 add any newly-discovered exact commands or gotchas above.
 

@@ -320,7 +320,8 @@ pub async fn write_outputs(
     crate::fs_io::write_outputs(&root, &writes)
 }
 
-/// Hermes is present when its home is a dir; OpenClaw when its state dir holds `openclaw.json`.
+/// Hermes and Codex are present when their home is a dir; OpenClaw when its state dir holds
+/// `openclaw.json`.
 fn home_present(id: &str, root: &std::path::Path) -> Result<bool, String> {
     let stat = |p: &std::path::Path| match std::fs::metadata(p) {
         Ok(m) => Ok(Some(m)),
@@ -328,7 +329,7 @@ fn home_present(id: &str, root: &std::path::Path) -> Result<bool, String> {
         Err(e) => Err(format!("cannot stat {}: {e}", p.display())),
     };
     match id {
-        "hermes" => Ok(stat(root)?.is_some_and(|m| m.is_dir())),
+        "hermes" | "codex" => Ok(stat(root)?.is_some_and(|m| m.is_dir())),
         "openclaw" => Ok(stat(&root.join("openclaw.json"))?.is_some()),
         other => Err(format!("no presence rule for framework \"{other}\"")),
     }

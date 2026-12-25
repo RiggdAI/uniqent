@@ -93,12 +93,12 @@ export interface InstallResult {
   notes: string[];
 }
 
-/** Rust `framework_homes`: where Hermes and OpenClaw live on this machine. */
+/** Rust `framework_homes`: where Hermes, OpenClaw and Codex live on this machine. */
 export interface FrameworkHomes {
   home: string;
   /** `error` (else null) says why a home is unusable; `present` is then false. */
   targets: Array<{
-    id: 'hermes' | 'openclaw';
+    id: 'hermes' | 'openclaw' | 'codex';
     root: string;
     present: boolean;
     error: string | null;

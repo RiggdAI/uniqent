@@ -237,6 +237,9 @@ importers:
       '@uniqent/adapter-claude-code':
         specifier: workspace:^
         version: link:../../packages/adapter-claude-code
+      '@uniqent/adapter-codex':
+        specifier: workspace:^
+        version: link:../../packages/adapter-codex
       '@uniqent/adapter-hermes':
         specifier: workspace:^
         version: link:../../packages/adapter-hermes
@@ -351,6 +354,28 @@ importers:
         specifier: ^5.0.2
         version: 5.0.2(@types/node@22.20.4)(happy-dom@20.14.6)(vite@8.3.1(@types/node@22.20.4)(esbuild@0.28.0)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
+  packages/adapter-codex:
+    dependencies:
+      '@uniqent/adapter-sdk':
+        specifier: workspace:^
+        version: link:../adapter-sdk
+      '@uniqent/builder':
+        specifier: workspace:^
+        version: link:../builder
+      '@uniqent/core':
+        specifier: workspace:^
+        version: link:../core
+      '@uniqent/spec':
+        specifier: workspace:^
+        version: link:../spec
+      smol-toml:
+        specifier: ^1.9.1
+        version: 1.9.1
+    devDependencies:
+      vitest:
+        specifier: ^5.0.2
+        version: 5.0.2(@types/node@22.20.4)(happy-dom@20.14.6)(vite@8.3.1(@types/node@22.20.4)(esbuild@0.28.0)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+
   packages/adapter-hermes:
     dependencies:
       '@uniqent/adapter-sdk':
@@ -432,6 +457,9 @@ importers:
       '@uniqent/adapter-claude-code':
         specifier: workspace:^
         version: link:../adapter-claude-code
+      '@uniqent/adapter-codex':
+        specifier: workspace:^
+        version: link:../adapter-codex
       '@uniqent/adapter-hermes':
         specifier: workspace:^
         version: link:../adapter-hermes
@@ -2211,6 +2239,10 @@ packages:
   shebang-regex@3.0.0:
     resolution: {integrity: sha512-7++dFhtcx3353uBaq8DDR4NuxBetBzC7ZQOhmTQInHEd6bSrXdiEyzCvG07Z44UYdLShWUyXt5M/yhz8ekcb1A==}
     engines: {node: '>=8'}
+
+  smol-toml@1.9.1:
+    resolution: {integrity: sha512-j7WyPdf0CJoutMzMoPLF/bVXHtKZIT9Rb4eGeEbWw8X2t5oirjPgpL+OpaENZrILYaXqYwnVH+qgUwVbl+pUJQ==}
+    engines: {node: '>= 18'}
 
   source-map-js@1.2.1:
     resolution: {integrity: sha512-UXWMKhLOwVKb728IUtQPXxfYU+usdybtUrK/8uGE8CQMvrhOpwvzDBwj0QhSL7MQc7vIsISBG8VQ8+IDQxpfQA==}
@@ -4038,6 +4070,8 @@ snapshots:
       shebang-regex: 3.0.0
 
   shebang-regex@3.0.0: {}
+
+  smol-toml@1.9.1: {}
 
   source-map-js@1.2.1: {}
 

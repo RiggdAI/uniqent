@@ -18,6 +18,7 @@ import type { Adapter, ResolvedCredentials } from '@uniqent/adapter-sdk';
 import { claudeCodeAdapter } from '@uniqent/adapter-claude-code';
 import { hermesAdapter } from '@uniqent/adapter-hermes';
 import { openClawAdapter } from '@uniqent/adapter-openclaw';
+import { codexAdapter } from '@uniqent/adapter-codex';
 import {
   searchMcpHubs,
   searchSkillHubs,
@@ -62,6 +63,7 @@ const ADAPTERS: Record<string, Adapter> = {
   'claude-code': claudeCodeAdapter,
   hermes: hermesAdapter,
   openclaw: openClawAdapter,
+  codex: codexAdapter,
 };
 
 /** Flags each command accepts; anything else is a usage error. */
@@ -104,13 +106,13 @@ const USAGE: Record<string, string> = {
   try: 'try <brain> [--target <id>] [--root <dir>] [--cred <ref>=<value>] [--yes] [--dry-run] [--list]   (one-command install of a featured brain)',
   inspect: 'inspect <file|url|slug> [--registry <url|file>] [--version <v>]',
   install:
-    'install <file|url|slug> [--target <claude-code|hermes|openclaw>] [--root <dir>] [--cred <ref>=<value>] [--registry <url|file>] [--version <v>] [--allow-unsigned] [--dry-run] [--yes]',
+    'install <file|url|slug> [--target <claude-code|hermes|openclaw|codex>] [--root <dir>] [--cred <ref>=<value>] [--registry <url|file>] [--version <v>] [--allow-unsigned] [--dry-run] [--yes]',
   validate: 'validate <dir|file.uniqent>',
   pack: 'pack <dir> [-o <file>] [--sign|--key <keyfile>]',
   search: 'search <query> --registry <url|file>',
   hub: 'hub <mcp|skills> <query> [--index <url,url>] [--json]',
   export:
-    'export [--from <claude-code|hermes|openclaw>] --root <dir> [-o <file>] [--sign|--key <keyfile>]',
+    'export [--from <claude-code|hermes|openclaw|codex>] --root <dir> [-o <file>] [--sign|--key <keyfile>]',
   'import-vault':
     'import-vault <dir> [--name <n>] [--version <v>] [--description <d>] [--author <a>] [-o <file>] [--sign|--key <keyfile>]   (Obsidian/second-brain → .uniqent)',
   'publish-memory':
@@ -733,7 +735,8 @@ async function pathExists(p: string): Promise<boolean> {
 
 /**
  * Framework detection from marker files, so `--from` is optional. `root` is the Claude Code
- * project, the Hermes home (config.yaml / SOUL.md) or the OpenClaw state dir (openclaw.json).
+ * project, the Hermes home (config.yaml / SOUL.md), the OpenClaw state dir (openclaw.json) or the
+ * Codex home (installation_id).
  */
 async function detectExportTarget(root: string): Promise<string[]> {
   const hits: string[] = [];
@@ -742,6 +745,7 @@ async function detectExportTarget(root: string): Promise<string[]> {
   if ((await pathExists(join(root, 'config.yaml'))) || (await pathExists(join(root, 'SOUL.md'))))
     hits.push('hermes');
   if (await pathExists(join(root, 'openclaw.json'))) hits.push('openclaw');
+  if (await pathExists(join(root, 'installation_id'))) hits.push('codex');
   return hits;
 }
 
@@ -764,7 +768,7 @@ async function exportCmd(args: string[], io: CliIo): Promise<number> {
       io.log(`detected ${target} at ${root}`);
     } else if (hits.length === 0) {
       io.error(
-        `export: no known framework found at ${root}; pass --from <claude-code|hermes|openclaw>`,
+        `export: no known framework found at ${root}; pass --from <claude-code|hermes|openclaw|codex>`,
       );
       return 1;
     } else {

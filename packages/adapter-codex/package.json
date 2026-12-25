@@ -1,0 +1,49 @@
+{
+  "name": "@uniqent/adapter-codex",
+  "version": "0.1.0",
+  "description": "Uniqent adapter that installs a .uniqent brain into OpenAI Codex.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./pure": {
+      "types": "./dist/pure.d.ts",
+      "default": "./dist/pure.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@uniqent/adapter-sdk": "workspace:^",
+    "@uniqent/builder": "workspace:^",
+    "@uniqent/core": "workspace:^",
+    "@uniqent/spec": "workspace:^",
+    "smol-toml": "^1.9.1"
+  },
+  "devDependencies": {
+    "vitest": "^5.0.2"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/RiggdAI/uniqent.git",
+    "directory": "packages/adapter-codex"
+  },
+  "homepage": "https://github.com/RiggdAI/uniqent#readme"
+}

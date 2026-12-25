@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { claudeCodePure } from '@uniqent/adapter-claude-code/pure';
 import { hermesPure } from '@uniqent/adapter-hermes/pure';
 import { openClawPure } from '@uniqent/adapter-openclaw/pure';
+import { codexPure } from '@uniqent/adapter-codex/pure';
 import {
   gatherInputs,
   nodeContext,
@@ -18,7 +19,7 @@ import { Brain } from '@uniqent/builder';
 import { pack, unpack, type Bundle } from '@uniqent/core';
 import { run, type CliIo } from '@uniqent/cli';
 
-export type FixtureTarget = 'claude-code' | 'hermes' | 'openclaw';
+export type FixtureTarget = 'claude-code' | 'hermes' | 'openclaw' | 'codex';
 
 /** One target's golden install/capture, all paths POSIX and relative to the install root. */
 export interface InstallFixture {
@@ -119,12 +120,18 @@ const SEEDS: Record<FixtureTarget, Record<string, string>> = {
     '.env': 'EXISTING=1\n',
     'workspace/SOUL.md': 'User soul text.\n',
   },
+  codex: {
+    'config.toml': '# keep this comment\nmodel = "some-model"\n',
+    '.env': 'EXISTING=1\n',
+    'AGENTS.md': '# My agents\n\nUser-written text.\n',
+  },
 };
 
 const PURE: Record<FixtureTarget, PureAdapter> = {
   'claude-code': claudeCodePure,
   hermes: hermesPure,
   openclaw: openClawPure,
+  codex: codexPure,
 };
 
 const toPosix = (p: string): string => p.split(sep).join('/');
@@ -293,7 +300,7 @@ const isMain = process.argv[1] != null && resolve(process.argv[1]) === resolve(s
 if (isMain) {
   const out = join(dirname(selfPath), '..', 'fixtures', 'install');
   await mkdir(out, { recursive: true });
-  for (const target of ['claude-code', 'hermes', 'openclaw'] as const) {
+  for (const target of ['claude-code', 'hermes', 'openclaw', 'codex'] as const) {
     const fixture = await buildInstallFixture(target);
     await writeFile(join(out, `${target}.json`), JSON.stringify(fixture, null, 2) + '\n');
   }

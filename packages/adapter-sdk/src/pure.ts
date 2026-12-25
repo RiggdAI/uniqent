@@ -9,3 +9,4 @@ export * from './pure-paths.js';
 export * from './credentials.js';
 export * from './shell.js';
 export * from './skill-files.js';
+export * from './agents-md.js';
