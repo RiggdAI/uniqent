@@ -46,6 +46,7 @@ import { parseArgs, wantsHelp, UsageError, type FlagSpec } from './args.js';
 import { download } from './download.js';
 import { safe, describeMcpServers, describeIssues } from './display.js';
 import { defaultRoot, nextStep } from './targets.js';
+import { missingCommandWarnings } from './host.js';
 
 export interface CliIo {
   log: (msg: string) => void;
@@ -343,6 +344,8 @@ async function runInstall(bundle: Bundle, opts: RunInstallOpts, io: CliIo): Prom
   io.log(`\nInstalled into ${opts.root}:`);
   for (const w of result.written) io.log(`  ${safe(w)}`);
   for (const n of result.notes) io.log(`  note: ${safe(n)}`);
+  for (const warning of await missingCommandWarnings(bundle, plan.mcpRegistrations, process.env))
+    io.log(warning);
   return 0;
 }
 

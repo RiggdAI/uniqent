@@ -24,6 +24,8 @@ No clone, no config, no API key — install a complete research-analyst brain in
 npx @uniqent/cli try research-analyst
 ```
 
+Its web-fetch server runs with `uvx`, so install [uv](https://docs.astral.sh/uv/) first.
+
 ![Trying a brain in one command](docs/img/try-demo.svg)
 
 It auto-detects your framework, installs the persona + skill + web-fetch MCP + a linked memory

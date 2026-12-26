@@ -10,6 +10,8 @@ Part of **[Uniqent](https://github.com/RiggdAI/uniqent)** — _any brain, any ag
 npx @uniqent/cli try research-analyst
 ```
 
+Its web-fetch server runs with `uvx`, so install [uv](https://docs.astral.sh/uv/) first.
+
 Auto-detects your framework, installs a signed, creds-free research brain (no API key), and tells you exactly what to ask. `npx @uniqent/cli try --list` browses featured brains.
 
 ## Install
