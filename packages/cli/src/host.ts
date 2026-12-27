@@ -1,6 +1,8 @@
 import { constants } from 'node:fs';
 import { access, stat } from 'node:fs/promises';
-import { isAbsolute, join, win32 } from 'node:path';
+import { isAbsolute, join, resolve, win32 } from 'node:path';
+import type { InstallPlan } from '@uniqent/adapter-sdk';
+import { AGENTS_MD, CLAUDE_MD, shadowingParentClaudeFile } from '@uniqent/adapter-claude-code';
 import type { Bundle } from '@uniqent/core';
 import { safe } from '@uniqent/builder';
 
@@ -63,4 +65,20 @@ export async function missingCommandWarnings(
     );
   }
   return warnings;
+}
+
+/**
+ * A warning when a Claude Code plan writes an AGENTS.md that a CLAUDE.md file in a parent folder
+ * keeps Claude Code from loading.
+ */
+export async function unloadedAgentsWarning(
+  plan: InstallPlan,
+  root: string,
+  home: string,
+): Promise<string | undefined> {
+  if (!plan.writes.some((w) => w.path === AGENTS_MD)) return undefined;
+  const parent = await shadowingParentClaudeFile(root, home);
+  if (parent === undefined) return undefined;
+  const fix = join(resolve(root), CLAUDE_MD);
+  return `WARNING: Claude Code will not load ${AGENTS_MD} here: by default it ignores it when a parent folder has ${safe(parent)}. To fix, create ${safe(fix)} containing the line @${AGENTS_MD}`;
 }
