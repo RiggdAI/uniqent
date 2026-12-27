@@ -46,7 +46,7 @@ import { parseArgs, wantsHelp, UsageError, type FlagSpec } from './args.js';
 import { download } from './download.js';
 import { safe, describeMcpServers, describeIssues } from './display.js';
 import { defaultRoot, nextStep } from './targets.js';
-import { missingCommandWarnings } from './host.js';
+import { missingCommandWarnings, unloadedAgentsWarning } from './host.js';
 
 export interface CliIo {
   log: (msg: string) => void;
@@ -291,6 +291,10 @@ async function runInstall(bundle: Bundle, opts: RunInstallOpts, io: CliIo): Prom
     io.log('lossiness:');
     for (const l of plan.lossiness)
       io.log(`  ${l.action}: ${safe(l.component)} — ${safe(l.issue)}`);
+  }
+  if (adapter === claudeCodeAdapter) {
+    const warning = await unloadedAgentsWarning(plan, opts.root, homedir());
+    if (warning !== undefined) io.log(warning);
   }
 
   if (opts.dryRun) {

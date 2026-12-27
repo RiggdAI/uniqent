@@ -40,7 +40,7 @@ export const SKILLS_DIR = '.claude/skills';
  * Claude Code (2.1.277+) reads AGENTS.md only when none of these exist, so the first one present
  * must import it. Import paths resolve against the importing file.
  */
-const CLAUDE_FILES = [
+export const CLAUDE_FILES = [
   { path: CLAUDE_MD, directive: '@AGENTS.md' },
   { path: '.claude/CLAUDE.md', directive: '@../AGENTS.md' },
   { path: 'CLAUDE.local.md', directive: '@AGENTS.md' },

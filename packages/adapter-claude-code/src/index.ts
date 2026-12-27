@@ -5,6 +5,8 @@ import { claudeCodePure } from './pure.js';
 import { MCP_JSON } from './translate.js';
 
 export * from './pure.js';
+export { shadowingParentClaudeFile } from './parent-memory.js';
+export { AGENTS_MD, CLAUDE_MD } from './translate.js';
 
 async function detect({ root }: { root?: string }): Promise<DetectResult> {
   const r = root ?? process.cwd();
