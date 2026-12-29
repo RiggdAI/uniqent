@@ -34,6 +34,7 @@ import {
 } from './config.js';
 import type { JsonObject } from './config.js';
 import { envName, mergeEnvFile } from './env.js';
+import { hasOpenClawDescription } from './skill.js';
 import {
   agentsBody,
   DEFAULT_BOOTSTRAP_MAX_CHARS,
@@ -158,8 +159,25 @@ interface Draft {
   referencedRefs: string[];
 }
 
+const UTF8 = new TextDecoder();
+
 function sameJson(a: JsonObject | undefined, b: JsonObject): boolean {
   return a !== undefined && JSON.stringify(a) === JSON.stringify(b);
+}
+
+/** Bundle skills OpenClaw would copy but never load. */
+function undescribedSkillLossiness(bundle: Bundle): Lossiness[] {
+  return bundle.skillNames().flatMap((folder): Lossiness[] => {
+    const path = `${SKILLS_DIR}/${folder}/SKILL.md`;
+    if (hasOpenClawDescription(UTF8.decode(bundle.get(path)))) return [];
+    return [
+      {
+        component: `skill ${folder}`,
+        issue: `copied, but OpenClaw will not load it: add a non-empty "description:" line to the frontmatter (between the --- lines at the top) of ${path}.`,
+        action: 'dropped',
+      },
+    ];
+  });
 }
 
 function draftInstall(bundle: Bundle, read: ReadFiles, ctx: TargetContext): Draft {
@@ -211,6 +229,8 @@ function draftInstall(bundle: Bundle, read: ReadFiles, ctx: TargetContext): Draf
       });
     files.push({ ref, summary: 'skill file', content: bytes });
   }
+
+  lossiness.push(...undescribedSkillLossiness(bundle));
 
   const servers = bundle.mcpServers();
   const existingServers =

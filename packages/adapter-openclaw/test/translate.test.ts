@@ -112,6 +112,34 @@ describe('openClawPure (no disk)', () => {
     });
   });
 
+  it('drops only the skills OpenClaw would skip for lack of a description', () => {
+    const skipped = {
+      bare: 'Do it.\n',
+      'no-key': '---\nname: no-key\n---\nDo it.\n',
+      'empty-value': '---\ndescription:\nname: empty-value\n---\nDo it.\n',
+      'empty-quotes': '---\ndescription: "" # later\n---\nDo it.\n',
+      'empty-block': '---\ndescription: >\n---\nDo it.\n',
+      'no-space': '---\ndescription:x\n---\nDo it.\n',
+      unclosed: '---\ndescription: x\nDo it.\n',
+      'not-first': '\n---\ndescription: x\n---\nDo it.\n',
+    };
+    const loaded = {
+      'no-name': '---\ndescription: Does it.\n---\nDo it.\n',
+      quoted: '---\n"description": \'Does it.\'\n---\nDo it.\n',
+      folded: '---\ndescription: >-\n  Does\n  it.\n---\nDo it.\n',
+      'next-line': '---\ndescription:\n\n  Does it.\n---\nDo it.\n',
+      crlf: '\uFEFF---\r\ndescription: Does it.\r\n---\r\nDo it.\r\n',
+    };
+    const b = Brain.create(META);
+    for (const [name, md] of Object.entries({ ...skipped, ...loaded })) b.addSkill(name, md);
+    const { lossiness } = openClawPure.plan(b.toBundle(), new Map(), ctx);
+    expect(lossiness.map((l) => [l.component, l.action])).toEqual(
+      Object.keys(skipped)
+        .sort()
+        .map((name) => [`skill ${name}`, 'dropped']),
+    );
+  });
+
   it('notes replacing a different .env value right before the credentials line', async () => {
     const read = await gather(new Map([['/s/.env', enc.encode('GITHUB_PAT=old\n')]]));
     const { notes } = openClawPure.translate(bundle, read, resolved, ctx);
