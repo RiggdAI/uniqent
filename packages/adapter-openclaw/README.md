@@ -13,7 +13,7 @@ OpenClaw **state dir** (`~/.openclaw`, or `$OPENCLAW_STATE_DIR`):
 - credentials → `${VAR}` references in `openclaw.json`; the values you supply at install go into the state-dir `.env` (merged, mode 0600) — secrets never travel in the bundle and are never inlined in the config.
 - persona → `SOUL.md`, policies → `AGENTS.md`, profile → `USER.md`, memory facts → `MEMORY.md`, skills → `skills/`, all in the agent workspace (`agents.defaults.workspace`, else `<state dir>/workspace`). Uniqent owns only a `<!-- uniqent:begin -->…<!-- uniqent:end -->` section in each file and keeps your own content outside it.
 
-Anything OpenClaw cannot represent (tasks/cron jobs, tools, runtime config, episodic memory, unmappable channels such as Slack/WhatsApp) is reported as a lossiness entry in the install plan — nothing is silently dropped.
+Anything OpenClaw cannot represent (tasks/cron jobs, tools, runtime config, episodic memory, unmappable channels such as Slack/WhatsApp, a skill without a frontmatter `description`, which OpenClaw would never load) is reported as a lossiness entry in the install plan — nothing is silently dropped.
 
 Implements the [`@uniqent/adapter-sdk`](https://www.npmjs.com/package/@uniqent/adapter-sdk) `Adapter` interface.
 
