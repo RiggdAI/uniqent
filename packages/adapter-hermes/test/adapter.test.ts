@@ -132,6 +132,29 @@ describe('hermesAdapter.apply', () => {
     }
   });
 
+  it('keeps an existing SOUL.md when the persona or policies are blank', async () => {
+    const root = tmp();
+    try {
+      writeFileSync(join(root, 'SOUL.md'), 'My own identity.\n');
+      for (const persona of ['', ' \n\t\n']) {
+        const b = Brain.create(META);
+        b.setPersona(persona);
+        const plan = await install(root, b.toBundle(), {});
+
+        expect(plan.writes.map((w) => w.path)).not.toContain('SOUL.md');
+        expect(read(root, 'SOUL.md')).toBe('My own identity.\n');
+      }
+
+      const policiesOnly = Brain.create(META);
+      policiesOnly.setPolicies(' \n');
+      const plan = await install(root, policiesOnly.toBundle(), {});
+      expect(plan.writes.map((w) => w.path)).not.toContain('SOUL.md');
+      expect(read(root, 'SOUL.md')).toBe('My own identity.\n');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it('skips an oversized high-importance fact but keeps filling, and reports it', async () => {
     const root = tmp();
     try {

@@ -251,9 +251,11 @@ function draft(bundle: Bundle, home: HermesHome, root: string): Draft {
       issue: `Hermes is set to profile "${home.activeProfile}", so plain \`hermes\` will not load this install; install into ${joinPath(root, `profiles/${home.activeProfile}`)} instead, or start it with \`hermes -p default\`.`,
     });
 
-  const persona = bundle.persona();
+  const personaText = bundle.persona();
+  // A blank persona or policies file is none: writing it would empty the user's SOUL.md.
+  const persona = personaText?.trim() ? personaText : undefined;
   const policies = bundle.policies();
-  const policiesMd = policies ? `## Policies\n\n${policies.trim()}\n` : undefined;
+  const policiesMd = policies?.trim() ? `## Policies\n\n${policies.trim()}\n` : undefined;
   // SOUL.md is Hermes' only prompt file, so policies go there even without a persona.
   const soul =
     persona === undefined
