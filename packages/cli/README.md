@@ -2,7 +2,7 @@
 
 > The `uniqent` CLI — build, package, and install portable AI-agent brains (`.uniqent` bundles).
 
-Part of **[Uniqent](https://github.com/RiggdAI/uniqent)** — _any brain, any agent_: package an AI agent's whole brain (persona, MCP stack, skills, memory, config) into one open, signed `.uniqent` file and install it into whatever framework you run (Claude Code, Codex, Hermes, OpenClaw).
+Part of **[Uniqent](https://github.com/maxlibin/uniqent)** — _any brain, any agent_: package an AI agent's whole brain (persona, MCP stack, skills, memory, config) into one open, signed `.uniqent` file and install it into whatever framework you run (Claude Code, Codex, Hermes, OpenClaw).
 
 ## Try it in one command
 
@@ -120,4 +120,4 @@ The CLI is a thin front-end over [`@uniqent/builder`](https://www.npmjs.com/pack
 
 ## License
 
-Apache-2.0. The `.uniqent` spec text/schema is CC0. See the [Uniqent monorepo](https://github.com/RiggdAI/uniqent).
+Apache-2.0. The `.uniqent` spec text/schema is CC0. See the [Uniqent monorepo](https://github.com/maxlibin/uniqent).

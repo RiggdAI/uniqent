@@ -40,8 +40,8 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/RiggdAI/uniqent.git",
+    "url": "https://github.com/maxlibin/uniqent.git",
     "directory": "packages/core"
   },
-  "homepage": "https://github.com/RiggdAI/uniqent#readme"
+  "homepage": "https://github.com/maxlibin/uniqent#readme"
 }
