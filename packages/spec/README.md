@@ -2,7 +2,7 @@
 
 > The canonical `.uniqent` bundle schema — the source of truth for the format.
 
-Part of **[Uniqent](https://github.com/RiggdAI/uniqent)** — _any brain, any agent_: package an AI agent's whole brain into one open, signed `.uniqent` file and install it into whatever framework you run.
+Part of **[Uniqent](https://github.com/maxlibin/uniqent)** — _any brain, any agent_: package an AI agent's whole brain into one open, signed `.uniqent` file and install it into whatever framework you run.
 
 ## What it is
 
@@ -81,8 +81,8 @@ Or reference the published file directly:
 
 ## Where this fits
 
-`@uniqent/spec` is consumed by [`@uniqent/core`](https://www.npmjs.com/package/@uniqent/core) (bundle read/write, signing, secret-scan), [`@uniqent/builder`](https://www.npmjs.com/package/@uniqent/builder) (brain assembly engine), and every adapter (`@uniqent/adapter-claude-code`, `@uniqent/adapter-hermes`, `@uniqent/adapter-openclaw`). The full human-readable reference is `docs/SPEC.md` in the [monorepo](https://github.com/RiggdAI/uniqent).
+`@uniqent/spec` is consumed by [`@uniqent/core`](https://www.npmjs.com/package/@uniqent/core) (bundle read/write, signing, secret-scan), [`@uniqent/builder`](https://www.npmjs.com/package/@uniqent/builder) (brain assembly engine), and every adapter (`@uniqent/adapter-claude-code`, `@uniqent/adapter-hermes`, `@uniqent/adapter-openclaw`). The full human-readable reference is `docs/SPEC.md` in the [monorepo](https://github.com/maxlibin/uniqent).
 
 ## License
 
-CC0-1.0 for the spec text/schema. See the [Uniqent monorepo](https://github.com/RiggdAI/uniqent).
+CC0-1.0 for the spec text/schema. See the [Uniqent monorepo](https://github.com/maxlibin/uniqent).

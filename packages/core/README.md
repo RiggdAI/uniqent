@@ -2,7 +2,7 @@
 
 > Read, validate, sign, and pack `.uniqent` agent-brain bundles. Framework-agnostic.
 
-Part of **[Uniqent](https://github.com/RiggdAI/uniqent)** — _any brain, any agent_: package an AI agent's whole brain into one open, signed `.uniqent` file and install it into whatever framework you run.
+Part of **[Uniqent](https://github.com/maxlibin/uniqent)** — _any brain, any agent_: package an AI agent's whole brain into one open, signed `.uniqent` file and install it into whatever framework you run.
 
 ## What it does
 
@@ -92,4 +92,4 @@ The foundation under [`@uniqent/builder`](https://www.npmjs.com/package/@uniqent
 
 ## License
 
-Apache-2.0. See the [Uniqent monorepo](https://github.com/RiggdAI/uniqent).
+Apache-2.0. See the [Uniqent monorepo](https://github.com/maxlibin/uniqent).

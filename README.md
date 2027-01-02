@@ -1,6 +1,6 @@
 # Uniqent ☉
 
-[![CI](https://github.com/RiggdAI/uniqent/actions/workflows/ci.yml/badge.svg)](https://github.com/RiggdAI/uniqent/actions/workflows/ci.yml)
+[![CI](https://github.com/maxlibin/uniqent/actions/workflows/ci.yml/badge.svg)](https://github.com/maxlibin/uniqent/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/@uniqent/cli?label=%40uniqent%2Fcli)](https://www.npmjs.com/package/@uniqent/cli)
 [![Code: Apache-2.0](https://img.shields.io/badge/code-Apache--2.0-blue)](LICENSE)
 [![Spec: CC0](https://img.shields.io/badge/spec-CC0-green)](LICENSE-SPEC)
@@ -142,7 +142,7 @@ uniqent install my-brain.uniqent --target claude-code --root .
 uniqent install https://example.com/dev-powerpack.uniqent --target openclaw --root ~/.openclaw
 
 # Or by slug from any hosted index.json:
-export UNIQENT_REGISTRY=https://raw.githubusercontent.com/RiggdAI/uniqent/main/registry/index.json
+export UNIQENT_REGISTRY=https://raw.githubusercontent.com/maxlibin/uniqent/main/registry/index.json
 uniqent search coding && uniqent install dev-powerpack --target hermes --root ~/.hermes --cred github_pat=…
 ```
 
@@ -168,7 +168,7 @@ pnpm --filter @uniqent/studio native:dev   # native app with hot reload
 **Build and test**
 
 ```bash
-git clone https://github.com/RiggdAI/uniqent.git && cd uniqent
+git clone https://github.com/maxlibin/uniqent.git && cd uniqent
 corepack enable
 pnpm install
 pnpm build                       # all packages + Studio
